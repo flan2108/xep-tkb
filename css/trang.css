@@ -50,8 +50,8 @@ main{display:grid;grid-template-columns:372px minmax(0,1fr);align-items:start}
 #hong,#trong{padding:24px 20px;max-width:760px}#hong h2,#trong h2{font-size:24px}#hong p,#trong p{margin:8px 0 14px}.sua{display:flex;flex-wrap:wrap;gap:8px}
 #luuy{padding:0 20px}#luuy p{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--ke)}#luuy b{font-weight:600}
 .dangtinh #dangky,.dangtinh #lich{opacity:.45}
-#tin button{margin:-4px -6px -4px 12px;min-height:32px;background:transparent;color:inherit;border-color:currentColor;font-weight:600;padding:3px 10px}
-#tin{position:fixed;z-index:9;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:min(720px,calc(100vw - 24px));padding:11px 18px;border-radius:12px;background:var(--vang);color:var(--trenvang);font-weight:500;box-shadow:0 8px 30px #0005;cursor:pointer}
+#tin button{flex:none;margin:-3px -6px -3px 0;min-height:34px;background:transparent;color:inherit;border-color:currentColor;font-weight:600;padding:3px 10px}
+#tin{display:flex;align-items:center;gap:12px;position:fixed;z-index:9;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:min(720px,calc(100vw - 24px));padding:11px 18px;border-radius:12px;background:var(--vang);color:var(--trenvang);font-weight:500;box-shadow:0 8px 30px #0005;cursor:pointer}
 .dau{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;margin-bottom:8px}.dau small{display:block}.dau button{flex:none;white-space:nowrap}
 
 /* ---- lúc chưa có file */
