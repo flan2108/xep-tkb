@@ -59,7 +59,7 @@ async function docXlsx(buf) {
 }
 
 // ---------------------------------------------------------------- đưa về dạng chung
-// Một lớp: [mã, mã kèm, mã HP, loại, ghi chú, trạng thái, chú ý, khóa, chương trình, thầy cô, đã ĐK, tối đa, [[thứ, vào, tan, tuần, phòng]...], sĩ số lúc]
+// Một lớp: [mã, mã kèm, mã HP, loại, ghi chú, trạng thái, chú ý, khóa, chương trình, thầy cô, đã ĐK, tối đa, [[thứ, vào, tan, tuần, phòng, 1 nếu tuần bị cắt]...], sĩ số lúc]
 const phut = t => { const m = /^(\d{1,2}):?(\d{2})$/.exec(t.trim()); return m ? +m[1] * 60 + +m[2] : NaN; };
 const suaTuan = t => String(t).replace(/\s/g, "").split(",").filter(Boolean).map(p => { const [a, b] = p.split("-").map(Number); return b && a > b ? `${b - 1}-${b}` : p; }).join(",");
 const lucVN = t => { if (/^\d{5}(\.\d+)?$/.test(t)) return Math.round((+t - 25569) * 864e5) - 7 * 36e5; const m = /^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d:\d\d)/.exec(t || ""); return m ? Date.parse(`${m[1]}T${m[2]}+07:00`) : NaN; };
@@ -67,10 +67,11 @@ function chuanHoa(f, bayGio = Date.now()) {
   const loai = f.cot.includes("gv") ? "frc" : "truong", ky = new Map(); let sua = 0;
   for (const o of f.dong) {
     const k = o.ky || "?"; let K = ky.get(k); if (!K) ky.set(k, K = { ky: k, loai, mon: {}, lop: new Map(), luc: 0, co: f.cot }); K.mon[o.hp] ??= [o.ten, o.kl];
-    let c = K.lop.get(o.ma); if (!c) K.lop.set(o.ma, c = [o.ma, o.kem || "", o.hp, o.loai, o.ghi || "", o.tt || "", o.chuY || "", o.khoa || "", o.ql || "", (o.gv || "").replace(/\s*[;\n]\s*/g, ", "), +o.dk || 0, +o.max || 0, [], 0]);
+    let c = K.lop.get(o.ma); if (!c) K.lop.set(o.ma, c = [o.ma, o.kem || "", o.hp, o.loai.replace(/^DA/, "ĐA"), o.ghi || "", o.tt || "", o.chuY || "", o.khoa || "", o.ql || "", (o.gv || "").replace(/\s*[;\n]\s*/g, ", "), +o.dk || 0, +o.max || 0, [], 0]);
     const tg = o.tg ? lucVN(o.tg) : NaN; if (tg > c[13]) c[13] = tg; if (tg > K.luc) K.luc = tg;         // FRC ghi giờ cập nhật riêng cho từng lớp
     const [a, b] = o.gio.split("-").map(phut), d = +o.thu, t = suaTuan(o.tuan); if (!(d >= 2 && d <= 8) || !(b > a) || !t) continue; if (t !== o.tuan.replace(/\s/g, "")) sua++;
-    if (!c[12].some(x => x[0] === d && x[1] === a && x[2] === b && x[3] === t)) c[12].push([d, a, b, t, o.phong]);
+    if (c[12].some(x => x[0] === d && x[1] === a && x[2] === b && x[3] === t)) continue;
+    c[12].push([d, a, b, t, o.phong]); if (o.tuan.length > 28 && o.tuan.endsWith(",")) c[12].at(-1).push(1);     // file trường cắt cụt cột Tuần ở 30 ký tự
   }
   // số trong file là của lúc nào: FRC ghi từng dòng; file trường lấy giờ lưu file, nhưng không muộn hơn ngày ghi ở dòng tiêu đề
   let luu = Date.parse(f.luuLuc); const n = /(\d{1,2})[./-](\d{1,2})[./-](20\d\d)/.exec(f.tieuDe.join(" ")), ngay = n ? Date.parse(`${n[3]}-${n[2].padStart(2, "0")}-${n[1].padStart(2, "0")}T23:59:00+07:00`) : NaN;
@@ -81,21 +82,22 @@ function chuanHoa(f, bayGio = Date.now()) {
 
 // ---------------------------------------------------------------- ghép file trường và file FRC của cùng một kỳ
 // Xét từng lớp: file nào ghi muộn hơn thì lấy lịch, phòng, trạng thái và sĩ số theo file đó. Thầy cô và khóa chỉ FRC có; "Chú ý" chỉ file trường có.
+// Chương trình lấy theo FRC vì hai file gọi tên khác nhau (trường ghi ELITECH cho cả lớp tài năng, Việt Nhật, PFIEV...).
 function ghepNguon(truong, frc) {
   if (!truong || !frc) { const x = truong || frc; return x && { ky: x.ky, coGV: x.coGV, coKhoa: x.coKhoa, mon: x.mon, lop: x.lop.map(c => [...c, x.loai]) }; }
   const F = new Map(frc.lop.map(c => [c[0], c])), lop = [];
-  for (const t of truong.lop) { const f = F.get(t[0]); F.delete(t[0]); if (!f) { lop.push([...t, "truong"]); continue; } const moi = f[13] > t[13], y = (moi ? f : t).slice(); y[6] = t[6]; y[7] = f[7]; y[9] = f[9]; lop.push([...y, moi ? "frc" : "truong"]); }
+  for (const t of truong.lop) { const f = F.get(t[0]); F.delete(t[0]); if (!f) { lop.push([...t, "truong"]); continue; } const moi = f[13] > t[13], y = (moi ? f : t).slice(); y[6] = t[6]; y[7] = f[7]; y[8] = f[8] || t[8]; y[9] = f[9]; y[12] = y[12].map(b => (b[5] && f[12].find(x => x[0] === b[0] && x[1] === b[1] && x[2] === b[2] && x[3].startsWith(b[3]))) || b); lop.push([...y, moi ? "frc" : "truong"]); }
   for (const f of F.values()) lop.push([...f, "frc"]);
   return { ky: truong.ky, coGV: true, coKhoa: frc.coKhoa, mon: { ...truong.mon, ...frc.mon }, lop };
 }
 
 // ---------------------------------------------------------------- các lớp của những môn đã chọn, dạng bộ giải dùng
-const chuaMoDK = c => /(chưa|không)\s+mở/i.test(c[6]) || c[5] === "Kết thúc ĐK";
+const chuaMoDK = c => /(chưa|không)\s+mở/i.test(c[6]) || boDau(c[5]).startsWith("ket thuc"), daHuy = tt => boDau(tt).startsWith("huy");        // trường ghi "Huỷ lớp", FRC ghi "Hủy lớp"
 function dungLop(ds, dsMon) {
   const co = new Set(dsMon), L = {}, con = {};
   for (const c of ds) {
     if (!co.has(c[2])) continue; const [ma, kem, hp, loai, ghi, tt, chuY, khoa, ql, gv, dk, max, buoi, luc, nguon] = c;
-    L[ma] = { ma, kem, hp, loai, ghi, tt, chuY, chuaMo: chuaMoDK(c), khoa: khoa.split(/\s*,\s*/).filter(Boolean), ql, gv, gvs: gv.split(/\s*,\s*/).filter(Boolean), dk, max, con: max - dk, huy: tt === "Hủy lớp", luc, nguon, buoi: buoi.map(([d, s, e, tuan, phong]) => ({ d, s, e, tuan, phong })) };
+    L[ma] = { ma, kem, hp, loai, ghi, tt, chuY, chuaMo: chuaMoDK(c), khoa: khoa.split(/\s*,\s*/).filter(Boolean), ql, gv, gvs: gv.split(/\s*,\s*/).filter(Boolean), dk, max, con: max - dk, huy: daHuy(tt), catTuan: buoi.some(b => b[5]), luc, nguon, buoi: buoi.map(([d, s, e, tuan, phong]) => ({ d, s, e, tuan, phong })) };
     if (kem && kem !== ma) (con[kem] ??= []).push(L[ma]);
   }
   for (const m in con) if (L[m]) { const l = con[m].filter(c => !c.huy); L[m].dk = l.reduce((s, c) => s + c.dk, 0); L[m].max = l.reduce((s, c) => s + c.max, 0); L[m].con = l.reduce((s, c) => s + Math.max(0, c.con), 0); }   // trường không ghi sĩ số lớp LT, lấy tổng các lớp con
