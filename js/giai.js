@@ -23,15 +23,18 @@ const CHI_SO = {
   buoi: [{ cong: 0, tang: 1 }],                                           // số buổi (sáng hoặc chiều) phải tới trường
   cho: [{ cong: 1, tang: 1 }],                                            // số lớp còn dưới `nguong` chỗ
   chung: [{ cong: 1, tang: 1 }],                                          // số lớp không học chung với bạn bè
+  nha: [{ cong: 0, tang: 1 }],                                            // số lần đổi tòa nhà giữa hai lớp liền nhau
+  lien: [{ cong: 0, tang: 1 }, { cong: 0, tang: 1 }],                     // học liền quá `phut` phút: số ngày, tổng số phút quá
 };
 // Tiêu chí gắn thẳng với từng phương án, không phụ thuộc lịch: hàm trả về chi phí của một phương án
 const PHU = { thay: () => u => u.lech, cho: t => u => u.cho < t.nguong ? 1 : 0, chung: () => u => u.xa };
+const LIEN = 30;                                                            // hai lớp cách nhau không quá 30 phút là liền nhau (lớp ngắn nhất dài 45 phút nên không có lớp nào nằm lọt giữa)
 const MOI_THU = [2, 3, 4, 5, 6, 7, 8];
 const thuBit = ds => (ds?.length ? ds : MOI_THU).reduce((b, d) => b | (1 << d), 0);
 
 function lapChiSo(tieuChi, tongTuan) {
   const tc = [], cs = []; let o = 0; const W = Math.max(1, tongTuan);
-  const tran = { som: [W * 56], nghi: [W * 7], tranh: [W * 7, W * 7 * 1440], itngay: [W * 7], trua: [W * 7], nhe: [W * 7, W * 7 * 1440, W * 7 * 1440], trong: [W * 7 * 1440], qua: [W * 7], thay: [63], buoi: [W * 14], cho: [63], chung: [1023] };
+  const tran = { som: [W * 56], nghi: [W * 7], tranh: [W * 7, W * 7 * 1440], itngay: [W * 7], trua: [W * 7], nhe: [W * 7, W * 7 * 1440, W * 7 * 1440], trong: [W * 7 * 1440], qua: [W * 7], thay: [63], buoi: [W * 14], cho: [63], chung: [1023], nha: [W * 70], lien: [W * 7, W * 7 * 1440] };
   for (const t of tieuChi) {
     if (!t.bat || !CHI_SO[t.loai]) continue;
     tc.push({ ...t, o, bit: thuBit(t.thu) });
@@ -96,7 +99,7 @@ function tachBan(LOP, cd, phan) {
 const soTuan = t => dsTuan(t).reduce((s, w) => s + 2 ** (w - 20), 0);
 function taoPhuongAn(KY, cd) {
   const LOP = KY.lop, het = new Set(cd.hetCho), dk = new Set(cd.daDK), khung = cd.khung || {}, bao = [], nhom = new Map(), coLTBT = new Set(), cha = new Set(), theo = new Map();
-  const mon = new Map(cd.mon.map(m => [m.ma, m])), phan = phanCoCua(LOP, cd), coThay = cd.tieuChi.some(t => t.loai === "thay" && t.bat), dsLop = Object.values(LOP), xaBan = tachBan(LOP, cd, phan);
+  const mon = new Map(cd.mon.map(m => [m.ma, m])), phan = phanCoCua(LOP, cd), coThay = cd.tieuChi.some(t => t.loai === "thay" && t.bat), dsLop = Object.values(LOP), xaBan = tachBan(LOP, cd, phan), xetNha = cd.tieuChi.some(t => t.loai === "nha" && t.bat);
   for (const c of dsLop) { if (c.loai === "LT+BT") for (const g of c.gvs) coLTBT.add(c.hp + "|" + g); if (!dungRieng(c)) cha.add(c.kem); }
   const ban = c => cd.ban?.length && c.buoi.some(b => cd.ban.some(x => x.d === b.d && b.s < x.e && x.s < b.e));
   const dung = c => dk.has(c.ma) || (!het.has(c.ma) && c.con > 0 && choMinh(c, cd) && !ban(c));     // đã đăng ký được thì không xét gì nữa
@@ -119,7 +122,7 @@ function taoPhuongAn(KY, cd) {
     const thay = m.thay?.length && p === phan[hp]?.[0] ? new Set(m.thay) : null, dungThay = x => !thay || x.ds[0].gvs.some(g => thay.has(g) && (x.ds.length === 1 || !coLTBT.has(hp + "|" + g)));
     if (thay && !m.uu && !khoa) l = l.filter(dungThay);
     for (const { kieu, ds } of l) {
-      const x = { kieu, ds }, chu = chuCua(x), lech = thay && m.uu && coThay && !dungThay(x) ? 1 : 0, xa = xaBan ? xaBan(k, hp, p, ds) : "", id = lech + xa + chu; let n = nhom.get(id);
+      const x = { kieu, ds }, chu = chuCua(x), lech = thay && m.uu && coThay && !dungThay(x) ? 1 : 0, xa = xaBan ? xaBan(k, hp, p, ds) : "", id = lech + xa + chu + (xetNha ? "@" + ds.map(c => c.buoi.map(b => `${b.d}.${b.s}.${b.nha}`).sort().join()).join("/") : ""); let n = nhom.get(id);
       if (!n) nhom.set(id, n = { chu, comp: k, hp, phan: p, kieu, lech, xa: demChu(xa), buoi: ds.flatMap(c => c.buoi), lop: [], tt: 0, dau: Infinity });
       n.lop.push(ds.map(c => c.ma)); n.dau = Math.min(n.dau, +ds.at(-1).ma || 0);
     }
@@ -157,6 +160,8 @@ function chiPhiNgay(d, ds, KY, CS, out) {
         case "nhe": if (t.bit >> d & 1) { out[o] += n; out[o + 1] += n * ph; if (cuoi < t.moc) out[o + 2] += n * (t.moc - cuoi); } break;
         case "trong": out[o] += n * gap; break;
         case "qua": if (ph > t.phut) out[o] += n; break;
+        case "nha": { let c = 0; for (let i = 0; i < m; i++) for (let j = i + 1; j < m; j++) { const g = xs[j].s - xs[i].e; if (g >= 0 && g <= LIEN && xs[i].nha && xs[j].nha && xs[i].nha !== xs[j].nha) c++; } out[o] += n * c; break; }
+        case "lien": { let qua = 0, a = 0; for (let i = 0; i < m; i++) if (i === m - 1 || xs[i + 1].s - xs[i].e > LIEN) { const l = xs[i].e - xs[a].s - t.phut; if (l > 0) qua += l; a = i + 1; } if (qua) { out[o] += n; out[o + 1] += n * qua; } break; }
         case "buoi": out[o] += n * ((tS >= 0) + (tC >= 0)); break;
       }
     }
@@ -391,4 +396,19 @@ function traLoi({ lop, cd, tuy, gon }) {
   const ds = [], so = new Map(), i = u => { if (!so.has(u)) { so.set(u, ds.length); ds.push(u); } return so.get(u); }; r.pa.forEach(i);
   const tkb = r.ok ? xepHang(r.tkb).map(x => ({ i: x.ds.map(i), nhom: x.nhom, ma: x.ma })) : [];
   return { ok: r.ok, chac: r.chac, nhieu: r.nhieu, tong: r.tong, thieu: r.thieu || [], hong: r.hong, bao: r.bao, phan: r.phan, tkb, pa: ds.map(u => ({ chu: u.chu, comp: u.comp, hp: u.hp, phan: u.phan, kieu: u.kieu, lech: u.lech, xa: u.xa, lop: u.lop, xong: u.xong, cho: u.cho })) };
+}
+
+// ---------------------------------------------------------------- lớp dự phòng: nếu lớp `ma` hết chỗ thì trang sẽ chuyển sang lớp nào
+// Làm đúng như khi bấm "Hết chỗ" trên trang (đánh dấu hết, tính lại, giữ TKB đang xem nếu vẫn thuộc nhóm tốt nhất), lặp `sau` lần.
+function duPhong({ lop, cd, khoa, sau = 3 }, { comp, ma }) {
+  const r = [], het = cd.hetCho.slice(), maCua = u => u.lop[0].at(-1); let giu = khoa, cu = null;
+  { const x = traLoi({ lop, cd }); if (!x.ok) return r; const ds = x.tkb.map(t => t.i.map(i => x.pa[i])); cu = ds.find(t => khoaTKB(t) === khoa) || ds[0]; }
+  for (let i = 0; i < sau && ma; i++) {
+    het.push(ma); const x = traLoi({ lop, cd: { ...cd, hetCho: het, ghim: cd.ghim.filter(m => !het.includes(m)) } }); if (!x.ok) { r.push(null); break; }       // null: không còn cách xếp nào
+    const ds = x.tkb.map(t => t.i.map(j => x.pa[j])), moi = ds.find(t => khoaTKB(t) === giu) || ds[0], C = new Map(cu.map(u => [u.comp, maCua(u)])), M = new Set(moi.map(u => u.comp));
+    const thay = moi.find(u => u.comp === comp) || moi.find(u => !C.has(u.comp)), doi = moi.filter(u => u !== thay && C.get(u.comp) !== maCua(u)).map(u => ({ comp: u.comp, ma: maCua(u) }));      // môn tự chọn có thể đổi hẳn sang môn khác
+    r.push({ ma: thay ? maCua(thay) : "", comp: thay?.comp || "", doi, bo: cu.filter(u => !M.has(u.comp) && u.comp !== comp).map(u => u.comp) }); if (!thay) break;
+    comp = thay.comp; ma = maCua(thay); giu = khoaTKB(moi); cu = moi;
+  }
+  return r;
 }

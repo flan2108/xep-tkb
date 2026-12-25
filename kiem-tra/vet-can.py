@@ -26,12 +26,13 @@ def tuan(t):
             a, b = map(int, p.split("-")); a = b - 1 if a > b else a; s |= set(range(a, b + 1))
         elif p: s.add(int(p))
     return frozenset(s)
+def toa(p): return "" if not p or "online" in p.lower() else p.split("-")[0].strip() if "-" in p else re.sub(r"^SVD\d+$", "SVD", p)
 L = {}
 for o in D:
-    c = L.setdefault(o["Mã_lớp"], dict(ma=o["Mã_lớp"], kem=o["Mã_lớp_kèm"], hp=o["Mã_HP"], loai=("Đ" + o["Loại_lớp"][1:] if o["Loại_lớp"].startswith("DA") else o["Loại_lớp"]), ghi=o["Ghi_chú"], tt=o["Trạng_thái"], khoa=[k.strip() for k in o["Khóa"].split(",") if k.strip()], ql=o["Mã_QL"], gv=[g.strip() for g in o["Giảng_viên"].split(",") if g.strip()], con=int(o["SL_Max"] or 0) - int(o["SLĐK"] or 0), b=[]))
+    c = L.setdefault(o["Mã_lớp"], dict(ma=o["Mã_lớp"], kem=o["Mã_lớp_kèm"], hp=o["Mã_HP"], loai=("Đ" + o["Loại_lớp"][1:] if o["Loại_lớp"].startswith("DA") else o["Loại_lớp"]), ghi=o["Ghi_chú"], tt=re.sub("^Hu[ỷy] ", "Hủy ", o["Trạng_thái"]), khoa=[k.strip() for k in o["Khóa"].split(",") if k.strip()], ql=o["Mã_QL"], gv=[g.strip() for g in o["Giảng_viên"].split(",") if g.strip()], con=int(o["SL_Max"] or 0) - int(o["SLĐK"] or 0), b=[]))
     if o["Thời_gian"] and o["Thứ"]:
         a, b = o["Thời_gian"].split("-"); x = (int(o["Thứ"]), ph(a), ph(b), tuan(o["Tuần"]))
-        if x not in c["b"]: c["b"].append(x)
+        if x not in [y[:4] for y in c["b"]]: c["b"].append(x + (toa(o["Phòng"]),))
 CON = defaultdict(list)
 for c in L.values():
     if c["kem"] and c["kem"] != c["ma"]: CON[c["kem"]].append(c)
@@ -43,8 +44,9 @@ PHU = ["thay", "cho", "chung"]
 trung = lambda A, B: any(x[0] == y[0] and x[1] < y[2] and y[1] < x[2] and x[3] & y[3] for x in A for y in B)
 def chi_so(buoi, tc, phu):                                                       # phu: chi phí gắn với từng phương án, theo thứ tự các tiêu chí thay, cho, chung
     ng = defaultdict(list)
-    for d, s, e, w in buoi:
-        for t in w: ng[(t, d)].append((s, e))
+    nha = {}
+    for d, s, e, w, n in buoi:
+        for t in w: ng[(t, d)].append((s, e)); nha[(t, d, s)] = n
     for l in ng.values(): l.sort()
     r = []
     for t in tc:
@@ -61,6 +63,16 @@ def chi_so(buoi, tc, phu):                                                      
         elif k == "trong": r.append(sum(b[0] - a[1] for l in ng.values() for a, b in zip(l, l[1:]) if (a[0] < 720) == (b[0] < 720)))
         elif k == "qua": r.append(sum(sum(e - s for s, e in l) > t["phut"] for l in ng.values()))
         elif k == "buoi": r.append(sum(len({s < 720 for s, e in l}) for l in ng.values()))
+        elif k == "nha": r.append(sum(1 for (w, d), l in ng.items() for a, b in zip(l, l[1:]) if b[0] - a[1] <= 30 and len({nha[(w, d, a[0])], nha[(w, d, b[0])], ""}) == 3))
+        elif k == "lien":
+            q = []
+            for l in ng.values():
+                chuoi = [list(l[0])]
+                for s, e in l[1:]:
+                    if s - chuoi[-1][1] <= 30: chuoi[-1][1] = e
+                    else: chuoi.append([s, e])
+                q.append(sum(max(0, e - s - t["phut"]) for s, e in chuoi))
+            r += [sum(x > 0 for x in q), sum(q)]
         elif k in PHU: r.append(phu[PHU.index(k)])
     return r
 def phuong_an(cd):
@@ -99,14 +111,14 @@ def phuong_an(cd):
                     if q: l = q; khoa = True
             if p in m["bo"] and not khoa: continue
             if k in cd["khung"] and not khoa:
-                kieu, gio = cd["khung"][k].split("|")[1:]; f = lambda x: ("LT, " + x[1]["loai"] if len(x) > 1 else x[0]["loai"]) == kieu and "/".join("+".join(sorted(f"{b[0]}.{b[1]}.{b[2]}.{T[(c['ma'], b)]}" for b in c["b"])) for c in x) == gio
+                kieu, gio = cd["khung"][k].split("|")[1:]; f = lambda x: ("LT, " + x[1]["loai"] if len(x) > 1 else x[0]["loai"]) == kieu and "/".join("+".join(sorted(f"{b[0]}.{b[1]}.{b[2]}.{T[(c['ma'], b[:4])]}" for b in c["b"])) for c in x) == gio
                 q = [x for x in l if f(x)]
                 if q: l = q; khoa = True
             dt = lambda x: any(g in m["thay"] and (len(x) == 1 or g not in lb) for g in x[0]["gv"])
             if m["thay"] and p == dau and not m["uu"] and not khoa: l = [x for x in l if dt(x)]
             if not l: continue
             gop = defaultdict(list)
-            for x in l: gop[(len(x), x[0]["loai"], x[-1]["loai"], chu(x), 1 if m["thay"] and p == dau and m["uu"] and coThay and not dt(x) else 0, tuple(khongChung(b, m, p, dau, x) for b in cd["banBe"]) if "chung" in bat else ())].append(x)
+            for x in l: gop[(len(x), x[0]["loai"], x[-1]["loai"], chu(x), 1 if m["thay"] and p == dau and m["uu"] and coThay and not dt(x) else 0, tuple(khongChung(b, m, p, dau, x) for b in cd["banBe"]) if "chung" in bat else (), tuple(tuple(sorted((b[0], b[1], b[4]) for b in c["b"])) for c in x) if "nha" in bat else ())].append(x)
             it = lambda v: not any(x[-1]["ma"] in dk for x in v) and sum(x[-1]["con"] for x in v) < bat["cho"]["nguong"] if "cho" in bat else 0
             r[k] = [(sum((c["b"] for c in v[0]), []), (key[4], int(it(v)), sum(key[5])), "/".join(sorted("+".join(c["ma"] for c in x) for x in v)), bool(khoa)) for key, v in gop.items()]
     return r, phan
@@ -152,7 +164,7 @@ def mot(i):                                                                  # s
     coKhongLich = any(k for m in cd["mon"] for k in can(m) if k in pa and not any(u[0] for u in pa[k]))
     if (best is not None) != kq["ok"]:
         if coKhongLich: return 0, 1, so
-        print("LỆCH có/không", i, best, kq["ok"], kq["thieu"], [m["ma"] + str(m["nhom"]) for m in cd["mon"]], {k: len(v) for k, v in pa.items()}); return 1, 0, so
+        print("LỆCH có/không", i, best, kq["ok"], kq.get("thieu"), [m["ma"] + str(m["nhom"]) for m in cd["mon"]], {k: len(v) for k, v in pa.items()}); return 1, 0, so
     if best is None: return 0, 0, so
     if coKhongLich and len(tap) != kq["tong"]: return 0, 1, so
     a = sorted(tuple(sorted(t)) for t in tap); b = kq["tkb"] and sorted(tuple(sorted(t)) for t in kq["tkb"])

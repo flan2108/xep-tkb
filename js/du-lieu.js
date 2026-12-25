@@ -58,6 +58,39 @@ async function docXlsx(buf) {
   throw new Error(gan ? `file thiếu cột ${gan.map(k => COT_CAN[k]).join(", ")}` : "không thấy bảng thời khóa biểu (cần có cột Mã_lớp và Mã_HP)");
 }
 
+// ---------------------------------------------------------------- Google Sheets đọc qua link: trả về CSV, đưa về cùng dạng với docXlsx
+function tachCSV(t) {
+  const r = []; let h = [], i = 0; const n = t.length;
+  while (i < n) {
+    let v = ""; if (t[i] === '"') { for (i++; i < n;) { const j = t.indexOf('"', i); if (j < 0) { v += t.slice(i); i = n; break; } v += t.slice(i, j); i = j + 1; if (t[i] !== '"') break; v += '"'; i++; } }
+    else { let j = i; while (j < n && t[j] !== "," && t[j] !== "\n" && t[j] !== "\r") j++; v = t.slice(i, j); i = j; }
+    h.push(v); if (t[i] === ",") { i++; if (i < n) continue; h.push(""); } if (t[i] === "\r") i++; if (t[i] === "\n") i++; r.push(h); h = [];
+  }
+  return r;
+}
+// Google gộp luôn dòng tiêu đề phía trên vào tên cột ("THỜI KHÓA BIỂU... Kỳ"), nên tên cột là đoạn cuối cùng khớp được
+function tenCot(o) { const w = sachChu(o).split(/\s+/), co = new Set(Object.values(COT)); if (co.has(gonTen(o))) return [gonTen(o), true]; for (let k = Math.min(3, w.length); k > 0; k--) { const g = gonTen(w.slice(-k).join("")); if (co.has(g)) return [g, false]; } return ["", false]; }
+// Google ghi ngày theo kiểu của người tạo sheet (12/24/26 8:06 hoặc 24/12/2026 08:06). Xét cả cột mới biết số nào là tháng.
+function suaNgay(ds, bayGio = Date.now()) {
+  const M = ds.map(t => /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})[ ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)?$/i.exec(t)), co = M.filter(Boolean); if (!co.length) return ds;
+  const p2 = x => String(x).padStart(2, "0"), ra = (m, ngayTruoc) => { const [d, th] = ngayTruoc ? [m[1], m[2]] : [m[2], m[1]]; let g = +m[4]; if (/pm/i.test(m[7]) && g < 12) g += 12; if (/am/i.test(m[7]) && g === 12) g = 0; return `${m[3].length === 4 ? m[3] : (+m[3] < 70 ? "20" : "19") + m[3]}-${p2(th)}-${p2(d)} ${p2(g)}:${m[5]}:${m[6] || "00"}`; };
+  let truoc = co.some(m => +m[1] > 12); if (!truoc && !co.some(m => +m[2] > 12)) { const xa = f => { const t = Math.max(...co.map(m => lucVN(ra(m, f)) || 0)); return t > bayGio + 864e5 ? Infinity : bayGio - t; }; truoc = xa(true) < xa(false); }
+  return ds.map((t, i) => M[i] ? ra(M[i], truoc) : t);
+}
+function docCSV(t) {
+  if (/^\s*</.test(t)) throw new Error("link này không trả về bảng tính, có thể sheet chưa mở cho mọi người xem"); const d = tachCSV(t), tieuDe = [];
+  for (let i = 0; i < Math.min(40, d.length); i++) {
+    const co = {}; d[i].forEach((o, j) => { const [g, dung] = tenCot(o); if (g && (co[g] === undefined || dung)) co[g] = j; });
+    if (co.malop === undefined || co.mahp === undefined) { tieuDe.push(...d[i].filter(Boolean)); continue; }
+    const thieu = Object.keys(COT_CAN).filter(k => co[COT[k]] === undefined); if (thieu.length) throw new Error(`sheet thiếu cột ${thieu.map(k => COT_CAN[k]).join(", ")}`);
+    const cot = Object.entries(COT).filter(([, h]) => co[h] !== undefined).map(([k, h]) => [k, co[h]]); tieuDe.push(...d[i].filter(o => o.length > 24));
+    const dong = d.slice(i + 1).map(h => Object.fromEntries(cot.map(([k, j]) => [k, sachChu(h[j]).replace(/^(-?\d+)\.0+$/, "$1")]))).filter(o => o.ma && o.hp); if (!dong.length) break;
+    if (co[COT.tg] !== undefined) { const tg = suaNgay(dong.map(o => o.tg)); dong.forEach((o, q) => { o.tg = tg[q]; }); }
+    return { tieuDe, cot: cot.map(x => x[0]), dong, luuLuc: "" };
+  }
+  throw new Error("không thấy bảng thời khóa biểu trong sheet (cần có cột Mã_lớp và Mã_HP)");
+}
+
 // ---------------------------------------------------------------- đưa về dạng chung
 // Một lớp: [mã, mã kèm, mã HP, loại, ghi chú, trạng thái, chú ý, khóa, chương trình, thầy cô, đã ĐK, tối đa, [[thứ, vào, tan, tuần, phòng, 1 nếu tuần bị cắt]...], sĩ số lúc]
 const phut = t => { const m = /^(\d{1,2}):?(\d{2})$/.exec(t.trim()); return m ? +m[1] * 60 + +m[2] : NaN; };
@@ -91,13 +124,15 @@ function ghepNguon(truong, frc) {
   return { ky: truong.ky, coGV: true, coKhoa: frc.coKhoa, mon: { ...truong.mon, ...frc.mon }, lop };
 }
 
+// Tòa nhà của một phòng: "D9-402" là D9, "SVD2" là SVD. Không rõ hoặc học online thì để trống.
+const toaNha = p => { const t = String(p || "").trim(); return !t || /online/i.test(t) ? "" : t.includes("-") ? t.split("-")[0].trim() : t.replace(/^(SVD)\d+$/, "$1"); };
 // ---------------------------------------------------------------- các lớp của những môn đã chọn, dạng bộ giải dùng
 const chuaMoDK = c => /(chưa|không)\s+mở/i.test(c[6]) || boDau(c[5]).startsWith("ket thuc"), daHuy = tt => boDau(tt).startsWith("huy");        // trường ghi "Huỷ lớp", FRC ghi "Hủy lớp"
 function dungLop(ds, dsMon) {
   const co = new Set(dsMon), L = {}, con = {};
   for (const c of ds) {
     if (!co.has(c[2])) continue; const [ma, kem, hp, loai, ghi, tt, chuY, khoa, ql, gv, dk, max, buoi, luc, nguon] = c;
-    L[ma] = { ma, kem, hp, loai, ghi, tt, chuY, chuaMo: chuaMoDK(c), khoa: khoa.split(/\s*,\s*/).filter(Boolean), ql, gv, gvs: gv.split(/\s*,\s*/).filter(Boolean), dk, max, con: max - dk, huy: daHuy(tt), catTuan: buoi.some(b => b[5]), luc, nguon, buoi: buoi.map(([d, s, e, tuan, phong]) => ({ d, s, e, tuan, phong })) };
+    L[ma] = { ma, kem, hp, loai, ghi, tt, chuY, chuaMo: chuaMoDK(c), khoa: khoa.split(/\s*,\s*/).filter(Boolean), ql, gv, gvs: gv.split(/\s*,\s*/).filter(Boolean), dk, max, con: max - dk, huy: daHuy(tt), catTuan: buoi.some(b => b[5]), luc, nguon, buoi: buoi.map(([d, s, e, tuan, phong]) => ({ d, s, e, tuan, phong, nha: toaNha(phong) })) };
     if (kem && kem !== ma) (con[kem] ??= []).push(L[ma]);
   }
   for (const m in con) if (L[m]) { const l = con[m].filter(c => !c.huy); L[m].dk = l.reduce((s, c) => s + c.dk, 0); L[m].max = l.reduce((s, c) => s + c.max, 0); L[m].con = l.reduce((s, c) => s + Math.max(0, c.con), 0); }   // trường không ghi sĩ số lớp LT, lấy tổng các lớp con
