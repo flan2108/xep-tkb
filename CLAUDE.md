@@ -30,6 +30,7 @@ Repo này công khai. Không đưa vào đây file TKB, sĩ số, link file nộ
 - Thầy cô bắt buộc chỉ xét ở lớp chính, lớp TN chọn tự do. Người có lớp LT+BT thì không tính lớp LT của người đó.
 - Các TKB tốt ngang nhau gom theo khung giờ, xếp từ dễ đến khó đăng ký: so môn còn ít chỗ nhất trước. Danh sách đăng ký: lớp còn từ 5 chỗ trở xuống lên đầu, rồi tới lớp ước tính đầy sớm nhất, chưa đủ số liệu thì theo số chỗ còn. Các lớp cùng môn đứng cạnh nhau, TN trước lớp chính vì trang của trường bắt tích TN trước.
 - Lớp trường chưa mở đăng ký vẫn xếp như lớp thường và hiện ghi chú của trường. Người dùng tự bỏ được ở "Lọc lớp".
+- "Lọc lớp" luôn liệt kê mọi chương trình có trong dữ liệu của kỳ, kể cả chương trình không có lớp nào của môn đã thêm. Mặc định chỉ tích CT CHUẨN.
 - Tốc độ đầy lớp (`js/nhip.js`) suy từ các lần sĩ số đổi, luôn phải ghi là ước tính.
 - Đang ở màn hình đăng ký nhanh mà có số mới thì chỉ báo, đợi người dùng bấm N mới đổi.
 - Lớp ghim không còn dùng được thì bỏ qua và báo ngay trên trang, không im lặng đổi.
@@ -40,7 +41,7 @@ Repo này công khai. Không đưa vào đây file TKB, sĩ số, link file nộ
 - Trường ghi "Huỷ lớp", "ĐA", "ĐATN". FRC ghi "Hủy lớp", "DA", "DATN".
 - Trường cắt cột Tuần ở 30 ký tự, để lại dấu phẩy cuối. Trang nhận ra và bù bằng tuần trong file FRC.
 - Cả hai có đoạn tuần ngược như "39-30", hiểu là "29-30". Cách sửa này đã khớp với mọi lớp khi so hai file.
-- Trường ghi ELITECH cho cả lớp tài năng, Việt Nhật, PFIEV, Việt Pháp, còn FRC tách riêng, nên có FRC thì lấy chương trình theo FRC.
+- Trường ghi ELITECH cho cả lớp tài năng, Việt Nhật, PFIEV, Việt Pháp, còn FRC tách riêng. Ngược lại FRC ghi CT CHUẨN cho cả lớp KSCSDT. Nên bên nào ghi khác CT CHUẨN thì lấy bên đó, cả hai cùng khác thì lấy theo FRC.
 - FRC ghi giờ cập nhật riêng cho từng lớp. Khi ghép, xét từng lớp, bên nào mới hơn thì lấy lịch, phòng, trạng thái, sĩ số theo bên đó.
 - Link FRC đọc dạng CSV của Google (`gviz`): các dòng tiêu đề bị dồn vào tên cột, ngày ghi kiểu tháng/ngày/năm, vài dòng có ngày rỗng thành "1/1/70". So với file Excel cùng lúc thì khớp cả 9.750 lớp.
 - Link SharePoint thêm `?download=1` thì trả về file, có `Last-Modified` và `ETag` để biết file có đổi không. File không ghi ngày của từng tuần học, nên muốn xuất lịch người dùng phải tự điền thứ Hai của tuần đầu.

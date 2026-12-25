@@ -35,6 +35,8 @@ for hp, ten, nl, nlt, ntn, rieng in MON:
 for i in range(5): lop("ET3271", "Đồ án thiết kế", "DA", None, gv=R.choice(GV)); lop("ET3271", "Đồ án thiết kế", "TT", None)
 x = lop("MIL1230", "Quân sự chung", "LT", [(3, "0645-0910", "25-31,33-35")], kem="")
 for d in (2, 5): lop("MIL1230", "Quân sự chung", "TH", [(d, "1230-1455", "28-31")], kem=x)
+# hai môn không nằm trong bộ môn thử: một môn SIE, một môn trường ghi KSCSDT mà FRC ghi CT CHUẨN
+lop("EE2012Q", "Kỹ thuật điện", "LT+BT", [(3, "0645-0910", DAY)], gv=GV[0], ql="SIE", khoa="K70"); lop("BF5512", "Công nghệ sản phẩm lên men và đồ uống", "LT+BT", [(5, "1230-1455", DAY)], gv=GV[1], khoa="K69")
 # các kiểu cột Tuần từng gặp: đoạn ngược, chuỗi dài hơn 30 ký tự (file trường cắt cụt)
 [o for o in dong if o["Mã_HP"] == "EM1170"][0]["Tuần"] = "25-26,39-30,33-34,37-38,41"
 for o in [o for o in dong if o["Mã_HP"] == "PH1110" and o["Loại_lớp"] == "LT"][:3]: o["Tuần"] = "25,26,27,28,29,30,31,33,34,35,36,37"
@@ -51,7 +53,7 @@ def ghi(ten, tieu_de, cot, ds, truoc=False):
 def kieu_truong(o, giam):
     q = dict(o); q["Trường_Viện_Khoa"] = o["Trường_Khoa_Viện"]; q["Chú ý"] = "Lớp mở cho K71, chưa mở đăng ký" if o["Khóa"] == "K71" else ""
     q["SLĐK"] = "NULL" if o["Loại_lớp"] == "LT" else str(max(0, int(o["SLĐK"]) - giam)); q["Tuần"] = o["Tuần"][:30]; q["Loại_lớp"] = re.sub("^DA", "ĐA", o["Loại_lớp"])
-    q["Trạng_thái"] = o["Trạng_thái"].replace("Hủy", "Huỷ"); q["Mã_QL"] = "ELITECH" if o["Mã_QL"] == "CTDT TÀI NĂNG" else o["Mã_QL"]; return [q.get(c) or "NULL" for c in COT_TRUONG]
+    q["Trạng_thái"] = o["Trạng_thái"].replace("Hủy", "Huỷ"); q["Mã_QL"] = "ELITECH" if o["Mã_QL"] == "CTDT TÀI NĂNG" else "KSCSDT" if o["Mã_HP"] == "BF5512" else o["Mã_QL"]; return [q.get(c) or "NULL" for c in COT_TRUONG]
 
 lui = lambda t: ",".join("-".join(str(int(x) - 20) for x in p.split("-")) for p in t.split(",")) if t else t
 so = lambda v: int(v) if v.isdigit() else v or None
@@ -69,4 +71,4 @@ def ghi_csv(ten, luc, them):
 ghi_csv("frc.csv", "12/24/26 8:05", 0); ghi_csv("frc-moi.csv", "12/25/26 8:05", 1)
 bo = [c for c in COT_FRC if c not in ("Tuần", "Thời_gian")]; ghi("thieu-cot.xlsx", ["x"], bo, [[o.get(c, "") for c in bo] for o in dong[:20]]); ghi("khong-phai-tkb.xlsx", ["Danh sách"], ["STT", "Họ tên"], [[1, "A"]])
 open(os.path.join(RA, "gia-xlsx.xlsx"), "wb").write(b"%PDF-1.4"); open(os.path.join(RA, "doi-cu.xlsx"), "wb").write(bytes([0xD0, 0xCF, 0x11, 0xE0]) + b"\0" * 600)
-print(f"đã tạo {len(os.listdir(RA))} file giả trong kiem-tra/file ({len(dong)} dòng, {len(MON) + 2} môn)")
+print(f"đã tạo {len(os.listdir(RA))} file giả trong kiem-tra/file ({len(dong)} dòng, {len({o['Mã_HP'] for o in dong})} môn)")

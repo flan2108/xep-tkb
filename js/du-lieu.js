@@ -115,11 +115,11 @@ function chuanHoa(f, bayGio = Date.now()) {
 
 // ---------------------------------------------------------------- ghép file trường và file FRC của cùng một kỳ
 // Xét từng lớp: file nào ghi muộn hơn thì lấy lịch, phòng, trạng thái và sĩ số theo file đó. Thầy cô và khóa chỉ FRC có; "Chú ý" chỉ file trường có.
-// Chương trình lấy theo FRC vì hai file gọi tên khác nhau (trường ghi ELITECH cho cả lớp tài năng, Việt Nhật, PFIEV...).
+// Chương trình thì bên nào ghi cụ thể hơn lấy bên đó: trường ghi ELITECH cho cả lớp tài năng, Việt Nhật, PFIEV..., còn FRC ghi CT CHUẨN cho cả lớp KSCSDT.
 function ghepNguon(truong, frc) {
   if (!truong || !frc) { const x = truong || frc; return x && { ky: x.ky, coGV: x.coGV, coKhoa: x.coKhoa, mon: x.mon, lop: x.lop.map(c => [...c, x.loai]) }; }
   const F = new Map(frc.lop.map(c => [c[0], c])), lop = [];
-  for (const t of truong.lop) { const f = F.get(t[0]); F.delete(t[0]); if (!f) { lop.push([...t, "truong"]); continue; } const moi = f[13] > t[13], y = (moi ? f : t).slice(); y[6] = t[6]; y[7] = f[7]; y[8] = f[8] || t[8]; y[9] = f[9]; y[12] = y[12].map(b => (b[5] && f[12].find(x => x[0] === b[0] && x[1] === b[1] && x[2] === b[2] && x[3].startsWith(b[3]))) || b); lop.push([...y, moi ? "frc" : "truong"]); }
+  for (const t of truong.lop) { const f = F.get(t[0]); F.delete(t[0]); if (!f) { lop.push([...t, "truong"]); continue; } const moi = f[13] > t[13], y = (moi ? f : t).slice(); y[6] = t[6]; y[7] = f[7]; y[8] = f[8] && f[8] !== "CT CHUẨN" ? f[8] : t[8] || f[8]; y[9] = f[9]; y[12] = y[12].map(b => (b[5] && f[12].find(x => x[0] === b[0] && x[1] === b[1] && x[2] === b[2] && x[3].startsWith(b[3]))) || b); lop.push([...y, moi ? "frc" : "truong"]); }
   for (const f of F.values()) lop.push([...f, "frc"]);
   return { ky: truong.ky, coGV: true, coKhoa: frc.coKhoa, mon: { ...truong.mon, ...frc.mon }, lop };
 }
