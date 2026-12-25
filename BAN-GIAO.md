@@ -7,6 +7,8 @@ File này chỉ để chuyển việc sang phiên Claude khác. Đọc `CLAUDE.m
 - `main` là trang thật, commit `d03333d`, số bản `6d4183ff88`. Mọi thứ trên đó đã xong và đã kiểm tra: màn hình đăng ký nhanh, lớp dự phòng, link tự cập nhật (trường mỗi phút, FRC mười phút), tiện ích Chrome, nút Đặt lại từng mục, kéo và ẩn cột, Lọc lớp liệt kê mọi chương trình của kỳ.
 - Nhánh `claude/project-thread-xdjmbf` = `main` + một commit dở (`d63e748`, bộ giải nhận lớp đang chờ chỗ) + file này. Đẩy lên nhánh này không đổi trang thật.
 - Bắt đầu: `git fetch origin claude/project-thread-xdjmbf && git checkout claude/project-thread-xdjmbf`.
+- Đoạn giao việc có nhắc "Lọc lớp hiện đủ mọi chương trình": việc này xong rồi, đã có trên trang thật và kiểm tra lại đúng. Chỉ còn việc "Lớp đã đăng ký và lớp chờ chỗ" ở dưới.
+- Tên hàm và chú thích trong mã từ đầu tới giờ viết bằng tiếng Việt, kể cả phần dở này. Chủ trang dặn viết tiếng Anh thì áp dụng cho phần mới, đừng tự dịch phần cũ khi chưa hỏi.
 
 ## Cách làm việc chủ trang muốn
 
