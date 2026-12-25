@@ -98,23 +98,25 @@ function tachBan(LOP, cd, phan) {
 }
 const soTuan = t => dsTuan(t).reduce((s, w) => s + 2 ** (w - 20), 0);
 function taoPhuongAn(KY, cd) {
-  const LOP = KY.lop, het = new Set(cd.hetCho), dk = new Set(cd.daDK), khung = cd.khung || {}, bao = [], nhom = new Map(), coLTBT = new Set(), cha = new Set(), theo = new Map();
+  const LOP = KY.lop, het = new Set(cd.hetCho), dk = new Set(cd.daDK), cho = new Set(cd.cho), khung = cd.khung || {}, bao = [], nhom = new Map(), coLTBT = new Set(), cha = new Set(), theo = new Map();
   const mon = new Map(cd.mon.map(m => [m.ma, m])), phan = phanCoCua(LOP, cd), coThay = cd.tieuChi.some(t => t.loai === "thay" && t.bat), dsLop = Object.values(LOP), xaBan = tachBan(LOP, cd, phan), xetNha = cd.tieuChi.some(t => t.loai === "nha" && t.bat);
   for (const c of dsLop) { if (c.loai === "LT+BT") for (const g of c.gvs) coLTBT.add(c.hp + "|" + g); if (!dungRieng(c)) cha.add(c.kem); }
   const ban = c => cd.ban?.length && c.buoi.some(b => cd.ban.some(x => x.d === b.d && b.s < x.e && x.s < b.e));
-  const dung = c => dk.has(c.ma) || (!het.has(c.ma) && c.con > 0 && choMinh(c, cd) && !ban(c));     // đã đăng ký được thì không xét gì nữa
+  // đã đăng ký được thì không xét gì nữa; đang chờ người hủy (chờ đúng lớp này, hoặc môn cho xếp cả lớp đã hết chỗ) thì không xét số chỗ
+  const dung = (c, doi) => dk.has(c.ma) || (!het.has(c.ma) && (doi || c.con > 0) && choMinh(c, cd) && !ban(c));
   const them = (kieu, ds) => {
-    const c1 = ds.at(-1), m = mon.get(c1.hp); if (!m || !(dk.has(c1.ma) || ds.every(dung))) return; if (ds.length > 1 && trungDS(ds[0].buoi, ds[1].buoi)) return;
+    const c1 = ds.at(-1), m = mon.get(c1.hp); if (!m) return; const doi = m.cho?.includes(phanCua(c1)) || ds.some(c => cho.has(c.ma)); if (!(dk.has(c1.ma) || ds.every(c => dung(c, doi)))) return; if (ds.length > 1 && trungDS(ds[0].buoi, ds[1].buoi)) return;
     const k = compCua(c1); theo.has(k) ? theo.get(k).push({ kieu, ds }) : theo.set(k, [{ kieu, ds }]);
   };
   for (const c of dsLop) { if (!dungRieng(c)) { if (LOP[c.kem]) them("LT, " + c.loai, [LOP[c.kem], c]); } else if (c.loai !== "LT" || !cha.has(c.ma)) them(c.loai, [c]); }
-  // lớp đã đăng ký và lớp ghim: mọi TKB phải có
-  const khoaTheo = (ds, loai) => { const r = {}; for (const m of ds) { const c = LOP[m]; if (!c || !mon.has(c.hp)) bao.push({ loai, ma: m }); else (r[compCua(c)] ??= []).push(m); } return r; }, kDK = khoaTheo(cd.daDK, "dk"), kGhim = khoaTheo(cd.ghim, "ghim");
+  // lớp đã đăng ký, lớp ghim và lớp đang chờ: mọi TKB phải có. Chờ nhiều lớp của cùng một phần thì có một lớp trong đó là được
+  const khoaTheo = (ds, loai) => { const r = {}; for (const m of ds) { const c = LOP[m]; if (!c || !mon.has(c.hp)) bao.push({ loai, ma: m }); else (r[compCua(c)] ??= []).push(m); } return r; }, kDK = khoaTheo(cd.daDK, "dk"), kGhim = khoaTheo(cd.ghim, "ghim"), kCho = khoaTheo(cd.cho || [], "cho");
   let tt = 0;
   for (const [k, l0] of theo) {
     const hp = hpCua(k), m = mon.get(hp), p = phanCua(l0[0].ds.at(-1)); let l = l0, khoa = false;
     const giu = (ma, loai) => { if (!ma?.length) return; const r = l.filter(x => ma.every(z => x.ds.some(c => c.ma === z))); if (r.length) { l = r; khoa = true; } else for (const z of ma) bao.push({ loai, ma: z }); };
     giu(kDK[k], "dk"); if (!khoa) giu(kGhim[k], "ghim");
+    if (!khoa && kCho[k]) { const co = (x, z) => x.ds.some(c => c.ma === z), r = l.filter(x => kCho[k].some(z => co(x, z))); for (const z of kCho[k]) if (!r.some(x => co(x, z))) bao.push({ loai: "cho", ma: z }); if (r.length) { l = r; khoa = true; } }
     if (m.bo?.includes(p) && !khoa) continue;                               // phần này mình không cần học
     const chuCua = x => k + "|" + x.kieu + "|" + x.ds.map(c => c.buoi.map(b => `${b.d}.${b.s}.${b.e}.${b.tuan}`).sort().join("+")).join("/");
     if (khung[k] && !khoa) { const r = l.filter(x => chuCua(x) === khung[k]); if (r.length) { l = r; khoa = true; } else bao.push({ loai: "khung", comp: k }); }
@@ -130,12 +132,12 @@ function taoPhuongAn(KY, cd) {
   const con = m => dk.has(m) ? Infinity : LOP[m].con, pa = [...nhom.values()].sort((a, b) => a.dau - b.dau || (a.chu < b.chu ? -1 : 1));
   for (const n of pa) {                                                     // lớp còn nhiều chỗ nhất đứng đầu
     n.tt = tt++; n.lop.sort((a, b) => con(b.at(-1)) - con(a.at(-1)) || con(b[0]) - con(a[0]) || (a.join() < b.join() ? -1 : 1));
-    n.xong = dk.has(n.lop[0].at(-1)); n.cho = n.xong ? Infinity : n.lop.reduce((s, ds) => s + LOP[ds.at(-1)].con, 0);
+    n.xong = dk.has(n.lop[0].at(-1)); n.cho = n.xong ? Infinity : n.lop.reduce((s, ds) => s + Math.max(0, LOP[ds.at(-1)].con), 0);
     n.ngay = [...new Set(n.buoi.map(b => b.d))].sort((a, b) => a - b); n.dai = n.ngay.length > 1;
     n.khoa = n.comp + "|" + n.kieu + "|" + n.lop[0].map(m => LOP[m].buoi.map(b => `${b.d}.${b.s}.${b.e}.${soTuan(b.tuan)}`).sort().join("+")).join("/");
   }
-  // lớp đã đăng ký hoặc ghim mà phần đó không còn phương án nào
-  for (const [ds, loai] of [[kDK, "dk"], [kGhim, "ghim"]]) for (const k in ds) if (!theo.has(k)) for (const m of ds[k]) bao.push({ loai, ma: m });
+  // lớp đã đăng ký, ghim hoặc đang chờ mà phần đó không còn phương án nào
+  for (const [ds, loai] of [[kDK, "dk"], [kGhim, "ghim"], [kCho, "cho"]]) for (const k in ds) if (!theo.has(k)) for (const m of ds[k]) bao.push({ loai, ma: m });
   for (const k in khung) if (!theo.has(k) && mon.has(hpCua(k))) bao.push({ loai: "khung", comp: k });
   return { pa, phan, bao };
 }
@@ -211,9 +213,9 @@ function giai(KY, cd, tuy = {}) {
   const { toiDa = 5000 } = tuy, CS = lapChiSo(cd.tieuChi, KY.tong), K = CS.K, phu = CS.phu.map(([o, f]) => [o, u => { let s = f(u); if (u.bu) for (const x of u.bu) s += f(x); return s; }]), CSG = { ...CS, phu };   // bu: phần không có lịch của môn tự chọn, đi theo phần có lịch
   const { pa, phan, bao } = taoPhuongAn(KY, cd), theo = new Map(); for (const u of pa) theo.has(u.comp) ? theo.get(u.comp).push(u) : theo.set(u.comp, [u]);
   // ---- môn bắt buộc và nhóm tự chọn
-  const compMon = m => (phan[m.ma] || ["chinh"]).filter(p => !m.bo?.includes(p)).map(p => p === "chinh" ? m.ma : m.ma + " " + p);
+  const compMon = m => (phan[m.ma] || ["chinh"]).map(p => [p, p === "chinh" ? m.ma : m.ma + " " + p]).filter(([p, k]) => !m.bo?.includes(p) || theo.has(k)).map(x => x[1]);      // phần đã bỏ mà vẫn còn phương án là vì có lớp đã đăng ký, ghim hoặc đang chờ
   const bat = new Set(), khongLich = [], thieu = [], nhomTC = [], hong0 = new Set(bao.map(b => b.ma || b.comp));   // ghim không còn dùng được thì bỏ qua và báo lại
-  const epMon = new Set([...[...cd.ghim, ...cd.daDK].filter(m => KY.lop[m] && !hong0.has(m)).map(m => KY.lop[m].hp), ...Object.keys(cd.khung || {}).filter(k => !hong0.has(k)).map(hpCua)]);
+  const epMon = new Set([...[...cd.ghim, ...cd.daDK, ...(cd.cho || [])].filter(m => KY.lop[m] && !hong0.has(m)).map(m => KY.lop[m].hp), ...Object.keys(cd.khung || {}).filter(k => !hong0.has(k)).map(hpCua)]);
   const nhieuCho = l => l.reduce((a, b) => { for (const [, f] of CS.phu) { const c = f(a) - f(b); if (c) return c > 0 ? b : a; } return b.cho > a.cho ? b : a; }), coLich = k => theo.get(k)?.some(u => u.buoi.length), bu = new Map();
   const themBat = m => { for (const k of compMon(m)) { const l = theo.get(k); if (!l) thieu.push({ comp: k }); else if (coLich(k)) { theo.set(k, l.filter(u => u.buoi.length)); bat.add(k); } else khongLich.push(nhieuCho(l)); } };
   for (const m of cd.mon) if (!m.nhom || !cd.nhom.some(g => g.id === m.nhom)) themBat(m);
@@ -399,13 +401,18 @@ function traLoi({ lop, cd, tuy, gon }) {
 }
 
 // ---------------------------------------------------------------- lớp dự phòng: nếu lớp `ma` hết chỗ thì trang sẽ chuyển sang lớp nào
-// Làm đúng như khi bấm "Hết chỗ" trên trang (đánh dấu hết, tính lại, giữ TKB đang xem nếu vẫn thuộc nhóm tốt nhất), lặp `sau` lần.
+// Làm đúng như khi bấm "Hết chỗ" hay "Thôi chờ" trên trang (đánh dấu hết, thôi chờ, tính lại, giữ TKB đang xem nếu vẫn thuộc nhóm tốt nhất), lặp `sau` lần.
 const boThayCo = (cd, hp) => cd.mon.some(m => m.ma === hp && m.thay.length && !m.uu) ? { ...cd, mon: cd.mon.map(m => m.ma === hp ? { ...m, thay: [] } : m) } : null;
+// Thôi chờ người hủy ở phần `comp`, để lớp thay vào là lớp còn chỗ. Môn thuộc nhóm tự chọn thì các môn khác trong nhóm cũng thôi xếp lớp đã hết chỗ, vì lớp thay có thể là của môn đó.
+const thoiCho = (LOP, cd, comp) => {
+  const hp = hpCua(comp), p = comp.slice(hp.length + 1) || "chinh", g = cd.nhom.some(n => n.id === cd.mon.find(m => m.ma === hp)?.nhom) && cd.mon.find(m => m.ma === hp).nhom;
+  return { ...cd, cho: (cd.cho || []).filter(m => !LOP[m] || compCua(LOP[m]) !== comp), mon: cd.mon.map(m => !m.cho?.length ? m : m.ma === hp ? { ...m, cho: m.cho.filter(x => x !== p) } : g && m.nhom === g ? { ...m, cho: [] } : m) };
+};
 function duPhong({ lop, cd, khoa, sau = 3 }, { comp, ma }) {
   const r = [], het = cd.hetCho.slice(), maCua = u => u.lop[0].at(-1); let giu = khoa, cu = null;
   { const x = traLoi({ lop, cd }); if (!x.ok) return r; const ds = x.tkb.map(t => t.i.map(i => x.pa[i])); cu = ds.find(t => khoaTKB(t) === khoa) || ds[0]; }
   for (let i = 0; i < sau && ma; i++) {
-    het.push(ma); const tinh = c => traLoi({ lop, cd: { ...c, hetCho: het, ghim: c.ghim.filter(m => !het.includes(m)) } }); let x = tinh(cd), boThay = false;
+    het.push(ma); cd = thoiCho(lop, cd, comp); const tinh = c => traLoi({ lop, cd: { ...c, hetCho: het, ghim: c.ghim.filter(m => !het.includes(m)) } }); let x = tinh(cd), boThay = false;
     if (!x.ok) { const c = boThayCo(cd, hpCua(comp)); if (c) { x = tinh(c); boThay = x.ok; if (x.ok) cd = c; } } if (!x.ok) { r.push(null); break; }       // hết lớp của thầy cô bắt buộc thì cho người khác dạy; null: không còn cách xếp nào
     const ds = x.tkb.map(t => t.i.map(j => x.pa[j])), moi = ds.find(t => khoaTKB(t) === giu) || ds[0], C = new Map(cu.map(u => [u.comp, maCua(u)])), M = new Set(moi.map(u => u.comp));
     const thay = moi.find(u => u.comp === comp) || moi.find(u => !C.has(u.comp)), doi = moi.filter(u => u !== thay && C.get(u.comp) !== maCua(u)).map(u => ({ comp: u.comp, ma: maCua(u) }));      // môn tự chọn có thể đổi hẳn sang môn khác

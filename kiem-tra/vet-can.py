@@ -77,7 +77,7 @@ def chi_so(buoi, tc, phu):                                                      
     return r
 def phuong_an(cd):
     het, dk = set(cd["hetCho"]), set(cd["daDK"]); cominh = lambda c: c["tt"] != "Hủy lớp" and (not cd["ql"] or c["ql"] in cd["ql"]) and not (cd["boKhoa"] and c["khoa"] and all(k in cd["boKhoa"] for k in c["khoa"])) and not (cd["boChuaMo"] and c["tt"] == "Kết thúc ĐK") and not any(g.lower() in c["ghi"].lower() for g in cd["boGhi"])
-    dung = lambda c: c["ma"] in dk or (c["ma"] not in het and c["con"] > 0 and cominh(c) and not any(x["d"] == b[0] and b[1] < x["e"] and x["s"] < b[2] for b in c["b"] for x in cd["ban"]))
+    cho = set(cd.get("cho", [])); dung = lambda c, doi: c["ma"] in dk or (c["ma"] not in het and (doi or c["con"] > 0) and cominh(c) and not any(x["d"] == b[0] and b[1] < x["e"] and x["s"] < b[2] for b in c["b"] for x in cd["ban"]))
     bat = {t["loai"]: t for t in cd["tieuChi"] if t["bat"]}; coThay = "thay" in bat; r = {}; phan = {}; nhomCua = {m["ma"]: m["nhom"] if m["nhom"] in [g["id"] for g in cd["nhom"]] else None for m in cd["mon"]}
     def khongChung(b, m, p, dau, x):                                         # bạn b có học phần này mà không cùng lớp thì 1
         hoc = {L[z]["hp"] for z in b["ma"] if z in L and L[z]["hp"] in nhomCua}
@@ -100,7 +100,7 @@ def phuong_an(cd):
         lb = {g for c in ds if c["loai"] == "LT+BT" for g in c["gv"]}
         for p, l in P.items():
             k = m["ma"] if p == "chinh" else m["ma"] + " " + p
-            l = [x for x in l if (x[-1]["ma"] in dk or all(dung(c) for c in x)) and not (len(x) > 1 and trung(x[0]["b"], x[1]["b"]))]
+            l = [x for x in l if (x[-1]["ma"] in dk or all(dung(c, p in m.get("cho", []) or any(z["ma"] in cho for z in x)) for c in x)) and not (len(x) > 1 and trung(x[0]["b"], x[1]["b"]))]
             if not l: continue
             chu = lambda x: tuple(tuple(sorted((b[0], b[1], b[2], tuple(sorted(b[3]))) for b in c["b"])) for c in x)
             khoa = False
@@ -109,6 +109,7 @@ def phuong_an(cd):
                 if ma and not khoa:
                     q = [x for x in l if all(any(c["ma"] == z for c in x) for z in ma)]
                     if q: l = q; khoa = True
+            if not khoa and (q := [x for x in l if any(c["ma"] in cho for c in x)]): l = q; khoa = True      # chờ mấy lớp của một phần thì có một lớp trong đó là được
             if p in m["bo"] and not khoa: continue
             if k in cd["khung"] and not khoa:
                 kieu, gio = cd["khung"][k].split("|")[1:]; f = lambda x: ("LT, " + x[1]["loai"] if len(x) > 1 else x[0]["loai"]) == kieu and "/".join("+".join(sorted(f"{b[0]}.{b[1]}.{b[2]}.{T[(c['ma'], b[:4])]}" for b in c["b"])) for c in x) == gio
@@ -119,7 +120,7 @@ def phuong_an(cd):
             if not l: continue
             gop = defaultdict(list)
             for x in l: gop[(len(x), x[0]["loai"], x[-1]["loai"], chu(x), 1 if m["thay"] and p == dau and m["uu"] and coThay and not dt(x) else 0, tuple(khongChung(b, m, p, dau, x) for b in cd["banBe"]) if "chung" in bat else (), tuple(tuple(sorted((b[0], b[1], b[4]) for b in c["b"])) for c in x) if "nha" in bat else ())].append(x)
-            it = lambda v: not any(x[-1]["ma"] in dk for x in v) and sum(x[-1]["con"] for x in v) < bat["cho"]["nguong"] if "cho" in bat else 0
+            it = lambda v: not any(x[-1]["ma"] in dk for x in v) and sum(max(0, x[-1]["con"]) for x in v) < bat["cho"]["nguong"] if "cho" in bat else 0
             r[k] = [(sum((c["b"] for c in v[0]), []), (key[4], int(it(v)), sum(key[5])), "/".join(sorted("+".join(c["ma"] for c in x) for x in v)), bool(khoa)) for key, v in gop.items()]
     return r, phan
 T = {}
