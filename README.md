@@ -29,5 +29,7 @@ Không phải sửa gì trong mã nguồn khi sang kỳ mới, miễn là file v
 | `js/tho.js` | Chạy phần tính ở nền để trang không bị đứng |
 | `js/mau.js` | Bộ môn có sẵn cho từng kỳ |
 | `sw.js` | Giữ một bản trên máy để mở được khi mất mạng |
+| `kiem-tra/` | Bộ kiểm tra, chạy bằng `bash kiem-tra/chay.sh`, dùng dữ liệu giả tự tạo |
+| `CLAUDE.md` | Quy tắc tính và ghi chú cho lần sửa sau |
 
 Phông chữ Be Vietnam Pro dùng theo giấy phép OFL (`font/OFL.txt`).
