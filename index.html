@@ -79,12 +79,14 @@
     <label class="tick"><input type="checkbox" id="boChuaMo">Bỏ lớp trường ghi chưa mở đăng ký</label>
     <label class="nhan" for="boGhi">Bỏ lớp có ghi chú chứa chữ</label><input id="boGhi" autocomplete="off" placeholder="Ví dụ: tài năng, Việt Nhật">
   </details>
-  <details id="dGhim"><summary>Ghim hoặc loại lớp <small id="tGhim"></small><button class="datlai" data-datlai="ghim" aria-label="Đặt lại Ghim hoặc loại lớp">Đặt lại</button></summary><small>Lớp ghim thì TKB nào cũng phải có.</small>
-    <form id="fMa"><input id="oMa" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Mã lớp" aria-label="Mã lớp"><button value="ghim">Ghim</button><button value="loai">Loại</button></form>
+  <details id="dGhim"><summary>Ghim hoặc loại lớp <small id="tGhim"></small><button class="datlai" data-datlai="ghim" aria-label="Đặt lại Ghim hoặc loại lớp">Đặt lại</button></summary><small>Lớp ghim thì TKB nào cũng phải có. Lớp đã đầy mà bạn đợi có người hủy thì bấm Chờ chỗ.</small>
+    <form id="fMa"><input id="oMa" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Mã lớp" aria-label="Mã lớp"><button value="ghim">Ghim</button><button value="loai">Loại</button><button value="cho">Chờ chỗ</button></form>
     <div class="dau2" id="dau"></div>
   </details>
   <details class="chu"><summary>Cách dùng</summary>
     <p><b>Lúc đăng ký:</b> mở trang đăng ký của trường cạnh trang này rồi bấm "Bắt đầu đăng ký". Trang chép sẵn mã lớp, bạn dán vào ô tìm của trường và tích. Quay lại bấm Enter là mã tiếp theo đã được chép. Lớp nào đầy thì bấm X, trang tính lại và chép luôn lớp thay thế. Trang này không động gì tới trang của trường.</p>
+    <p><b>Lớp đã đăng ký được:</b> bấm "Nhập lớp đã đăng ký" ở cuối cột Đăng ký rồi dán mã, hoặc dán nguyên bảng lớp chép từ trang của trường. Trang giữ các lớp đó trong mọi TKB dù đã đầy.</p>
+    <p><b>Chờ người hủy lớp:</b> muốn xếp cả lớp đã đầy của một môn thì tích "Xếp cả lớp đã hết chỗ" ở nút ⋯ của môn đó. Chỉ chờ đúng một lớp thì gõ mã ở "Ghim hoặc loại lớp" rồi bấm "Chờ chỗ". Khi số mới cho thấy lớp có chỗ lại, trang báo ngay trên đầu.</p>
     <p><b>Kỳ sau:</b> dán link hoặc thả file TKB của kỳ mới. Trang tự tạo kỳ mới, giữ thứ tự ưu tiên và giờ bận cũ. Kỳ cũ vẫn còn, chọn lại ở ô cạnh tên trang. Bộ môn đã lưu dùng được cho mọi kỳ.</p>
     <p><b>Cách tính:</b> trang xét mọi cách ghép lớp không trùng giờ theo từng tuần, rồi giữ tất cả TKB tốt nhất theo đúng thứ tự ưu tiên. TKB ngang nhau thì xếp từ dễ đến khó đăng ký: so môn còn ít chỗ nhất trước. Số chỗ của một môn cộng mọi lớp cùng giờ thay được cho nhau.</p>
     <p><b>Thứ tự đăng ký:</b> lớp còn 5 chỗ trở xuống lên đầu, sau đó tới lớp có vẻ đầy nhanh nhất. Tốc độ đầy là ước tính từ những lần sĩ số đã thay đổi, càng nhiều lần cập nhật càng sát.</p>
@@ -116,7 +118,7 @@
 <aside id="dangky" aria-labelledby="hDK" hidden>
   <div class="daucot"><dl id="so4"></dl><button data-ancot="dk" aria-label="Ẩn cột Đăng ký">Ẩn</button></div>
   <div class="dau"><h2 id="hDK">Thứ tự đăng ký</h2><button class="datlai" data-datlai="dk" aria-label="Đặt lại Thứ tự đăng ký">Đặt lại</button><button id="bChep">Chép hết mã</button></div>
-  <ol id="ds"></ol><div id="daXong"></div>
+  <ol id="ds" class="dsthe"></ol><div id="dsCho"></div><div id="daXong"></div><button id="bNhap" data-nhapdk>Nhập lớp đã đăng ký</button>
 </aside>
 <button class="dai" data-hiencot="dk" aria-label="Mở lại cột Đăng ký" title="Mở lại cột này" hidden>Đăng ký</button>
 </main>

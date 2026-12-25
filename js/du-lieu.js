@@ -128,13 +128,28 @@ function ghepNguon(truong, frc) {
 const toaNha = p => { const t = String(p || "").trim(); return !t || /online/i.test(t) ? "" : t.includes("-") ? t.split("-")[0].trim() : t.replace(/^(SVD)\d+$/, "$1"); };
 // ---------------------------------------------------------------- các lớp của những môn đã chọn, dạng bộ giải dùng
 const chuaMoDK = c => /(chưa|không)\s+mở/i.test(c[6]) || boDau(c[5]).startsWith("ket thuc"), daHuy = tt => boDau(tt).startsWith("huy");        // trường ghi "Huỷ lớp", FRC ghi "Hủy lớp"
-function dungLop(ds, dsMon) {
+// Dấu của một con số: đổi giờ của số, sĩ số hay số chỗ tối đa là dấu đổi theo
+const dauSo = c => `${c.luc}/${c.dk}/${c.max}`;
+// vanHet: mã lớp -> dấu của con số lúc người dùng bảo "vẫn hết chỗ". Còn đúng con số đó thì coi lớp là đầy, có số mới thì hết hiệu lực
+function dungLop(ds, dsMon, vanHet = {}) {
   const co = new Set(dsMon), L = {}, con = {};
   for (const c of ds) {
     if (!co.has(c[2])) continue; const [ma, kem, hp, loai, ghi, tt, chuY, khoa, ql, gv, dk, max, buoi, luc, nguon] = c;
-    L[ma] = { ma, kem, hp, loai, ghi, tt, chuY, chuaMo: chuaMoDK(c), khoa: khoa.split(/\s*,\s*/).filter(Boolean), ql, gv, gvs: gv.split(/\s*,\s*/).filter(Boolean), dk, max, con: max - dk, huy: daHuy(tt), catTuan: buoi.some(b => b[5]), luc, nguon, buoi: buoi.map(([d, s, e, tuan, phong]) => ({ d, s, e, tuan, phong, nha: toaNha(phong) })) };
+    L[ma] = { ma, kem, hp, loai, ghi, tt, chuY, chuaMo: chuaMoDK(c), khoa: khoa.split(/\s*,\s*/).filter(Boolean), ql, gv, gvs: gv.split(/\s*,\s*/).filter(Boolean), dk, max, con: vanHet[ma] === dauSo({ luc, dk, max }) ? Math.min(0, max - dk) : max - dk, huy: daHuy(tt), catTuan: buoi.some(b => b[5]), luc, nguon, buoi: buoi.map(([d, s, e, tuan, phong]) => ({ d, s, e, tuan, phong, nha: toaNha(phong) })) };
     if (kem && kem !== ma) (con[kem] ??= []).push(L[ma]);
   }
   for (const m in con) if (L[m]) { const l = con[m].filter(c => !c.huy); L[m].dk = l.reduce((s, c) => s + c.dk, 0); L[m].max = l.reduce((s, c) => s + c.max, 0); L[m].con = l.reduce((s, c) => s + Math.max(0, c.con), 0); }   // trường không ghi sĩ số lớp LT, lấy tổng các lớp con
   return L;
+}
+
+// ---------------------------------------------------------------- lớp đã đăng ký, dán từ trang của trường
+// Every class code in the pasted text, with the reason when its row says the class is not registered yet ("" means registered).
+// The status of a code is the first status phrase after it and before the next code. A lone "Hủy" is ignored: every row of the school's table has that button.
+const TT_DK = { "khong thanh cong": "trường báo không thành công", "that bai": "trường báo không thành công", "chua chon": "đang ở mục Chưa chọn", "da chon": "mới chọn, chưa gửi đăng ký", "yeu cau huy": "đang yêu cầu hủy", "thanh cong": "" };
+function docMaDK(chu, theoMa) {                                             // theoMa: Map mã lớp -> lớp dạng chung, để biết số nào là mã lớp
+  const t = boDau(chu).replace(/\s+/g, " "), so = [...t.matchAll(/\b\d{5,7}\b/g)], M = so.filter(m => theoMa.has(m[0])), la = [...new Set(so.map(m => m[0]).filter(m => !theoMa.has(m) && !/^20\d\d[1-3]$/.test(m)))];
+  const tt = M.map((m, i) => new RegExp(Object.keys(TT_DK).join("|")).exec(t.slice(m.index + m[0].length, M[i + 1]?.index))?.[0]), kem = (a, b) => theoMa.get(a)[1] === b || theoMa.get(b)[1] === a;
+  for (let i = M.length - 2; i >= 0; i--) if (tt[i] === undefined && kem(M[i][0], M[i + 1][0])) tt[i] = tt[i + 1];      // cột "Lớp đi kèm" nằm ngay sau mã lớp, trạng thái ở cuối dòng là của cả hai
+  const hang = x => x === undefined ? 0 : TT_DK[x] ? 1 : 2, r = new Map(); M.forEach((m, i) => { if (!r.has(m[0]) || hang(tt[i]) > hang(r.get(m[0]))) r.set(m[0], tt[i]); });
+  return { ds: [...r].map(([ma, x]) => ({ ma, loi: TT_DK[x] || "" })), la };
 }

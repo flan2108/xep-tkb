@@ -12,13 +12,15 @@ function chuDem(ms) {
 
 function dungNhanh(A) {
   const el = A.el, { esc } = A;
-  let mo = false, hien = null, buoc = "tich", ban = false, vuaChep = "", loiChep = false, boQua = new Set(), hong = new Set(), tinMoi = "", suaGio = false, lech = 0, dem = 0;
+  let mo = false, hien = null, buoc = "tich", ban = false, vuaChep = "", loiChep = false, boQua = new Set(), hong = new Set(), tinMoi = "", coLai = [], suaGio = false, lech = 0, dem = 0;
 
   // ---- what is left to do
   const nhom = () => A.kq?.ok ? A.nhomDK(A.xem.ds.filter(u => !A.xongThat(u))) : [];
-  const conLai = () => { const l = nhom().flatMap(g => g.ds).filter(u => !A.daTich(u)); return [...l.filter(u => !boQua.has(u.comp)), ...l.filter(u => boQua.has(u.comp))]; };
+  const chuaTich = () => nhom().flatMap(g => g.ds).filter(u => !A.daTich(u));
+  const conLai = () => { const l = chuaTich().filter(u => !A.dangCho(u)); return [...l.filter(u => !boQua.has(u.comp)), ...l.filter(u => boQua.has(u.comp))]; };
+  const dangDoi = () => chuaTich().filter(A.dangCho);           // full classes the student is waiting for, they never hold up the others
   const daTich = () => nhom().flatMap(g => g.ds).filter(A.daTich);
-  const nay = () => { const l = conLai(); return l.find(u => u.comp === hien) || l[0]; };
+  const nay = () => { const l = [...conLai(), ...dangDoi()]; return l.find(u => u.comp === hien) || l[0]; };
 
   async function chep(ma) {
     try { await navigator.clipboard.writeText(ma); vuaChep = ma; loiChep = false; } catch { vuaChep = ""; loiChep = true; }
@@ -64,9 +66,10 @@ function dungNhanh(A) {
     const l = daTich(), het = l.filter(u => hong.has(u.comp));
     buoc = "tich"; hien = het[0]?.comp || null; hong.clear();
     await A.doi(c => {
-      for (const u of l) { if (het.includes(u)) c.hetCho.push(A.maChinh(u)); else for (const m of u.lop[0]) if (!c.daDK.includes(m)) c.daDK.push(m); }
       c.daTich = [];
+      for (const u of l) if (het.includes(u)) A.baoHet(c, u); else A.ghiDK(c, A.maChinh(u));
     }, het.length ? `Đăng ký được ${l.length - het.length} lớp, ${het.length} lớp hết chỗ.` : `Đã đăng ký ${l.length} lớp.`);
+    if (!conLai().some(u => u.comp === hien)) hien = null;     // it went back to waiting, so go on with the classes that have seats
   });
 
   // ---- opening time and countdown
@@ -97,7 +100,15 @@ function dungNhanh(A) {
       <ul>${t.map(x => `<li><button data-kq="${esc(x.comp)}" aria-pressed="${hong.has(x.comp)}"><b>${esc(A.maChinh(x))}</b><span>${esc(A.tenComp(x.comp))}</span><em>${hong.has(x.comp) ? "Hết chỗ" : "Thành công"}</em></button></li>`).join("")}</ul>
       <div class="phim">${nut("xong", hong.size ? `Xong, tìm lớp thay cho ${hong.size} lớp` : "Trường báo thành công hết", "Enter", "to")}${l.length ? nut("ve", "Tích thêm lớp khác", "Esc") : nut("lui", "Hoàn tác", "Z")}</div></div>`;
     if (!u) return `<div class="khung gui"><h2>Đã đăng ký đủ ${A.xem.ds.length} lớp</h2><p>Vào mục lớp đã đăng ký trên trang của trường kiểm tra lại một lần cho chắc.</p><div class="phim">${nut("dong", "Về trang chính", "Esc", "to")}${nut("lui", "Hoàn tác", "Z")}</div></div>`;
-    const ma = A.maChinh(u), cungMon = A.xem.ds.some(x => x.hp === u.hp && x !== u && x.phan === "chinh"), loai = A.chinh(u).loai;
+    const ma = A.maChinh(u);
+    if (A.dangCho(u)) return `<div class="khung">
+      <p class="tt">${l.length ? "" : "Các lớp còn chỗ xong rồi. "}Lớp này đang chờ chỗ. ${vuaChep === ma ? "Đã chép mã." : loiChep ? "Trình duyệt chưa cho chép, bấm C." : ""}</p>
+      <div class="giua"><h2>${esc(A.tenMon(u.hp))}</h2><button class="so" data-v="chep" title="Bấm để chép">${esc(ma)}</button>
+        <p>${esc(A.chinh(u).loai)}. ${esc(A.chiTiet(u))}</p>
+        <p class="nhat">Dán mã vào ô tìm của trường để xem số chỗ. Có người hủy thì tích ngay, rồi bấm Enter ở đây.</p>
+        <p class="dp" data-dp="${esc(u.comp)}" data-gon="1">${A.chuDuPhong(u.comp, 1)}</p></div>
+      <div class="phim">${nut("tich", "Đã tích", "Enter", "to")}${nut("het", "Thôi chờ", "X")}${nut("chep", "Chép lại", "C")}${nut("lui", "Hoàn tác", "Z")}</div></div>`;
+    const cungMon = A.xem.ds.some(x => x.hp === u.hp && x !== u && x.phan === "chinh"), loai = A.chinh(u).loai;
     return `<div class="khung">
       <p class="tt">Lớp ${t.length + 1} trong ${t.length + l.length}. ${vuaChep === ma ? "Đã chép mã, chỉ việc dán." : loiChep ? "Trình duyệt chưa cho chép, bấm C." : ""}</p>
       <div class="giua"><h2>${esc(A.tenMon(u.hp))}</h2><button class="so" data-v="chep" title="Bấm để chép">${esc(ma)}</button>
@@ -108,12 +119,13 @@ function dungNhanh(A) {
   }
   function danhSach() {
     const u = buoc === "tich" && A.kq?.ok ? nay() : null, t = daTich().length;
-    const dong = x => `<li class="${A.daTich(x) ? "tich" : ""}${x === u ? " nay" : ""}"><button data-hien="${esc(x.comp)}"${A.daTich(x) ? " disabled" : ""}><b>${esc(A.maChinh(x))}</b><span>${esc(A.chinh(x).loai)}${A.daTich(x) ? ", đã tích" : boQua.has(x.comp) ? ", để sau" : `, còn ${A.chinh(x).con}`}</span></button>${A.daTich(x) ? "" : `<small data-dp="${esc(x.comp)}" data-gon="1">${A.chuDuPhong(x.comp, 1)}</small>`}</li>`;
-    return `<h3>Tích hết rồi gửi một lần</h3><ol>${nhom().map(g => `<li style="--h:${A.mauCua(g.hp)}"><h4>${esc(A.tenMon(g.hp))}</h4><ul>${g.ds.map(dong).join("")}</ul></li>`).join("")}</ol>${t && buoc !== "gui" ? `<button class="gui" data-v="gui">Gửi luôn ${t} lớp đã tích</button>` : ""}`;
+    const dong = x => `<li class="${A.daTich(x) ? "tich" : ""}${x === u ? " nay" : ""}"><button data-hien="${esc(x.comp)}"${A.daTich(x) ? " disabled" : ""}><b>${esc(A.maChinh(x))}</b><span>${esc(A.chinh(x).loai)}${A.daTich(x) ? ", đã tích" : A.dangCho(x) ? ", đang chờ chỗ" : boQua.has(x.comp) ? ", để sau" : `, còn ${A.chinh(x).con}`}</span></button>${A.daTich(x) ? "" : `<small data-dp="${esc(x.comp)}" data-gon="1">${A.chuDuPhong(x.comp, 1)}</small>`}</li>`;
+    const khoi = loc => { const l = nhom().map(g => ({ ...g, ds: g.ds.filter(loc) })).filter(g => g.ds.length); return l.length ? `<ol>${l.map(g => `<li style="--h:${A.mauCua(g.hp)}"><h4>${esc(A.tenMon(g.hp))}</h4><ul>${g.ds.map(dong).join("")}</ul></li>`).join("")}</ol>` : ""; }, a = khoi(x => !A.dangCho(x)), b = khoi(A.dangCho);
+    return `${a ? `<h3>Tích hết rồi gửi một lần</h3>${a}` : ""}${b ? `<h3 class="muccho">Đang chờ chỗ</h3>${b}` : ""}${t && buoc !== "gui" ? `<button class="gui" data-v="gui">Gửi luôn ${t} lớp đã tích</button>` : ""}`;
   }
   function ve() {
     if (!mo) return;
-    el.innerHTML = `<div class="tren"><h1>Đăng ký nhanh</h1>${tinMoi ? `<p class="somoi">${esc(tinMoi)} <button data-v="somoi">Dùng số mới<kbd>N</kbd></button></p>` : ""}<button data-v="dong">Đóng</button></div><main>${bang()}</main><aside><div class="dem">${suaGio ? `<form><label for="nGio">Giờ mở đăng ký</label><input id="nGio" type="datetime-local" value="${A.layGio() ? oGio(A.layGio()) : ""}"><button>Lưu</button></form>` : ""}</div>${A.kq?.ok ? danhSach() : ""}</aside>`;
+    el.innerHTML = `<div class="tren"><h1>Đăng ký nhanh</h1>${tinMoi ? `<p class="somoi">${coLai.length ? `Lớp bạn chờ có chỗ lại: ${coLai.slice(0, 4).map(A.nutMa).join(", ")}. ` : ""}${esc(tinMoi)} <button data-v="somoi">Dùng số mới<kbd>N</kbd></button></p>` : ""}<button data-v="dong">Đóng</button></div><main>${bang()}</main><aside><div class="dem">${suaGio ? `<form><label for="nGio">Giờ mở đăng ký</label><input id="nGio" type="datetime-local" value="${A.layGio() ? oGio(A.layGio()) : ""}"><button>Lưu</button></form>` : ""}</div>${A.kq?.ok ? danhSach() : ""}</aside>`;
     veDem();
     const h = el.querySelector(".hong"); if (h) A.veHong(h);
     if (!el.contains(document.activeElement)) el.focus({ preventScroll: true });
@@ -144,7 +156,7 @@ function dungNhanh(A) {
   function dong() { mo = false; el.hidden = true; el.innerHTML = ""; che(false); clearInterval(dem); tinMoi = ""; A.khiDong(); }
   return {
     get mo() { return mo; }, ve,
-    soMoi(chu) { tinMoi = `Có số mới: ${chu}.`; ve(); },
+    soMoi(chu, cho = []) { tinMoi = `Có số mới: ${chu}.`; coLai = cho; ve(); },
     moRa() {
       mo = true; hien = null; buoc = "tich"; boQua = new Set(); hong = new Set(); vuaChep = ""; suaGio = false; el.hidden = false; che(true);
       if (!conLai().length && daTich().length) buoc = "gui";

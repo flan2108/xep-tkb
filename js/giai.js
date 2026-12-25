@@ -77,7 +77,7 @@ const phanCua = c => c.loai === "LT+BT" || c.loai === "LT" || !dungRieng(c) ? "c
 const compCua = c => { const p = phanCua(c); return p === "chinh" ? c.hp : c.hp + " " + p; };
 const hpCua = comp => comp.split(" ")[0];
 // Lớp này có dành cho mình không (theo chương trình, khóa, ghi chú). Chưa xét còn chỗ hay giờ bận.
-const choMinh = (c, cd) => !c.huy && (!cd.ql?.length || cd.ql.includes(c.ql)) && !(cd.boKhoa?.length && c.khoa?.length && c.khoa.every(k => cd.boKhoa.includes(k))) && !(cd.boChuaMo && c.chuaMo) && !(cd.boGhi?.length && c.ghi && cd.boGhi.some(t => t && c.ghi.toLowerCase().includes(t.toLowerCase())));
+const choMinh = (c, cd) => !c.huy && (!cd.ql?.length || cd.ql.includes(c.ql || "Không ghi")) && !(cd.boKhoa?.length && c.khoa?.length && c.khoa.every(k => cd.boKhoa.includes(k))) && !(cd.boChuaMo && c.chuaMo) && !(cd.boGhi?.length && c.ghi && cd.boGhi.some(t => t && c.ghi.toLowerCase().includes(t.toLowerCase())));
 function phanCoCua(LOP, cd) {                                               // môn -> các phần phải học, tính trên các lớp dành cho mình
   const r = {}, cha = new Set(); for (const c of Object.values(LOP)) if (!dungRieng(c)) cha.add(c.kem);
   for (const c of Object.values(LOP)) if (!(c.loai === "LT" && cha.has(c.ma)) && (!cd || choMinh(c, cd))) (r[c.hp] ??= new Set()).add(phanCua(c));
