@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Xếp TKB</title>
 <meta name="description" content="Xếp thời khóa biểu Bách khoa Hà Nội: dán link hoặc thả file TKB của kỳ, chọn môn, thầy cô và giờ muốn tránh, có ngay TKB tốt nhất và thứ tự lớp cần đăng ký trước.">
-<meta name="theme-color" content="#17211f">
+<meta name="theme-color" content="#151b1a">
 <meta property="og:title" content="Xếp TKB">
 <meta property="og:description" content="Dán link hoặc thả file TKB của kỳ, chọn môn và thầy cô, có ngay thời khóa biểu tốt nhất cùng thứ tự lớp cần đăng ký trước.">
 <meta property="og:image" content="https://flan2108.github.io/xep-tkb/icon/icon-512.png">
@@ -15,120 +15,121 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="css/trang.css?v=1f6c3915a9">
 </head>
-<body data-tab="tc">
+<body data-buoc="mon">
 <header>
   <h1>Xếp TKB</h1>
   <select id="sKy" aria-label="Học kỳ" hidden></select>
-  <p id="tin" role="status" aria-live="polite" title="Bấm để ẩn" hidden></p>
-  <button id="nguon" title="Dữ liệu TKB đang dùng" hidden></button>
+  <nav id="buoc" aria-label="Các bước" hidden><button data-tab="mon"><i>1</i>Chọn môn</button><button data-tab="uu"><i>2</i>Ưu tiên</button><button data-tab="dk"><i>3</i>Đăng ký</button><button data-tab="lich">Lịch</button></nav>
+  <button id="nguon" hidden></button>
   <button id="bHoan" hidden disabled>Hoàn tác</button>
-  <button id="bChia" hidden>Chia sẻ</button>
-  <button id="bNhanh" class="noi" hidden><span>Bắt đầu đăng ký</span><small id="demNho"></small></button>
+  <button id="bMenu" popovertarget="menu" aria-label="Mở danh mục: xuất lịch, chia sẻ, dữ liệu, cách dùng" hidden>⋯</button>
 </header>
+<div id="menu" popover><button id="bXuat">Đưa lịch sang Google Calendar</button><button id="bChia">Chia sẻ hoặc lưu ra file</button><button data-nap>Dữ liệu TKB</button><button id="bDung">Cách dùng</button></div>
+<p id="tin" role="status" aria-live="polite" title="Bấm để ẩn" hidden></p>
 
 <section id="batdau" hidden>
   <div>
-    <h2>Lấy TKB của kỳ này</h2>
-    <p>Có link TKB của FRC hoặc của trường thì dán vào, trang sẽ tự lấy số mới về mỗi khi TKB cập nhật.</p>
-    <button class="chinh" data-nap>Dán link TKB</button>
-    <label class="tha"><b>Hoặc thả file .xlsx vào đây</b>
-      <span>Nhận file của trường, của FRC, hoặc cả hai. File FRC có thêm tên thầy cô.</span>
-      <span class="nutLon">Chọn file trên máy</span>
-      <input type="file" class="oFile" accept=".xlsx,.json" multiple hidden></label>
-    <p class="loi" role="alert"></p>
-  </div>
-  <div>
+    <h2>Xếp lịch học cho cả kỳ</h2>
+    <p>Chọn môn và những buổi muốn nghỉ. Trang tìm lịch hợp với bạn nhất, rồi chép sẵn từng mã lớp để bạn đăng ký cho nhanh.</p>
     <p id="choLink" hidden></p>
-    <ol>
-      <li>Dán link hoặc thả file TKB của kỳ.</li>
-      <li>Chọn môn, thầy cô và những giờ muốn tránh.</li>
-      <li>Đến giờ mở đăng ký thì bấm "Bắt đầu đăng ký", trang chép sẵn từng mã lớp để bạn dán.</li>
-    </ol>
+    <form class="fLink"><label for="oLinkDau">Bắt đầu bằng TKB của kỳ này</label><div><input id="oLinkDau" type="url" autocomplete="off" spellcheck="false" placeholder="Dán link TKB của FRC hoặc của trường"><button class="chinh">Lấy TKB</button></div></form>
+    <label class="tha">Không có link thì <b>chọn file .xlsx</b> trên máy, kéo thả vào đây cũng được<input type="file" class="oFile" accept=".xlsx,.json" multiple hidden></label>
+    <p class="loi" role="alert"></p>
     <small>Dữ liệu chỉ nằm trên máy bạn, trang không gửi đi đâu.</small>
   </div>
+  <div class="canh" aria-hidden="true"></div>
 </section>
 
-<nav class="tab" aria-label="Phần của trang" hidden><button data-tab="tc">Môn và ưu tiên</button><button data-tab="dk">Đăng ký</button><button data-tab="li">Lịch tuần</button></nav>
 <main hidden>
-<button class="dai" data-hiencot="tc" aria-label="Mở lại cột Môn và ưu tiên" title="Mở lại cột này" hidden>Môn và ưu tiên</button>
-<section id="tuychinh" aria-label="Môn học và ưu tiên">
-  <div class="daucot"><h2>Môn và ưu tiên</h2><button data-ancot="tc" aria-label="Ẩn cột Môn và ưu tiên">Ẩn</button></div>
-  <details open id="dMon"><summary>Môn học <small id="tMon"></small><button class="datlai" data-datlai="mon" aria-label="Đặt lại Môn học">Đặt lại</button></summary>
-    <div class="tim"><input id="oTim" role="combobox" aria-expanded="false" aria-controls="goi" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Thêm môn: gõ mã hoặc tên" aria-label="Thêm môn theo mã hoặc tên"><ul id="goi" role="listbox" hidden></ul></div>
-    <div id="dsMon"></div>
-    <div class="hangnut"><button id="bNhom">Tạo nhóm tự chọn</button><button id="bBo">Bộ môn đã lưu</button></div>
-  </details>
-  <details open id="dUu"><summary>Thứ tự ưu tiên <button class="datlai" data-datlai="uu" aria-label="Đặt lại Thứ tự ưu tiên">Đặt lại</button></summary><small>Tiêu chí ở trên luôn thắng tiêu chí ở dưới. Số là tổng cả kỳ, càng nhỏ càng tốt.</small>
-    <ol id="uutien"></ol>
-    <div class="hangnut"><button id="bThemTC">Thêm tiêu chí</button></div>
-  </details>
-  <details open id="dNghi"><summary>Buổi nghỉ và giờ bận <small id="tBan"></small><button class="datlai" data-datlai="ban" aria-label="Đặt lại Buổi nghỉ và giờ bận">Đặt lại</button></summary><small>Bấm vào ô để nghỉ hẳn buổi đó, không lớp nào được xếp vào.</small>
-    <table id="bangNghi"></table>
-    <p class="nhan">Bận giờ khác</p>
-    <div class="thu" id="thuBan" role="group" aria-label="Thứ"></div>
-    <div class="tugio"><label for="banTu">Từ</label><input id="banTu" class="gio" inputmode="numeric" maxlength="5" autocomplete="off" value="18:00"><label for="banDen">đến</label><input id="banDen" class="gio" inputmode="numeric" maxlength="5" autocomplete="off" value="22:00"><button id="bThemBan">Thêm</button></div>
-    <div class="dau2" id="dsBan"></div>
-  </details>
-  <details id="dBan"><summary>Học chung với bạn <small id="tBanBe"></small><button class="datlai" data-datlai="banbe" aria-label="Đặt lại Học chung với bạn">Đặt lại</button></summary><small>Trang ưu tiên xếp bạn vào cùng lớp với họ ở những môn hai người cùng học.</small>
-    <ul id="dsBanBe"></ul>
-    <div class="hangnut"><button id="bThemBanBe">Thêm bạn</button></div>
-  </details>
-  <details id="dLoc"><summary>Lọc lớp <small id="tLoc"></small><button class="datlai" data-datlai="loc" aria-label="Đặt lại Lọc lớp">Đặt lại</button></summary>
-    <span class="nhan">Chương trình</span><small>Số lớp là của những môn bạn đã thêm.</small><div class="bat" id="locQL"></div>
-    <div id="hKhoa"><span class="nhan">Lớp dành cho khóa</span><div class="bat" id="locKhoa"></div></div>
-    <label class="tick"><input type="checkbox" id="boChuaMo">Bỏ lớp trường ghi chưa mở đăng ký</label>
-    <label class="nhan" for="boGhi">Bỏ lớp có ghi chú chứa chữ</label><input id="boGhi" autocomplete="off" placeholder="Ví dụ: tài năng, Việt Nhật">
-  </details>
-  <details id="dGhim"><summary>Ghim hoặc loại lớp <small id="tGhim"></small><button class="datlai" data-datlai="ghim" aria-label="Đặt lại Ghim hoặc loại lớp">Đặt lại</button></summary><small>Lớp ghim thì TKB nào cũng phải có. Lớp đã đầy mà bạn đợi có người hủy thì bấm Chờ chỗ.</small>
-    <form id="fMa"><input id="oMa" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Mã lớp" aria-label="Mã lớp"><button value="ghim">Ghim</button><button value="loai">Loại</button><button value="cho">Chờ chỗ</button></form>
-    <div class="dau2" id="dau"></div>
-  </details>
-  <details class="chu"><summary>Cách dùng</summary>
-    <p><b>Lúc đăng ký:</b> mở trang đăng ký của trường cạnh trang này rồi bấm "Bắt đầu đăng ký". Trang chép sẵn mã lớp, bạn dán vào ô tìm của trường và tích. Quay lại bấm Enter là mã tiếp theo đã được chép. Lớp nào đầy thì bấm X, trang tính lại và chép luôn lớp thay thế. Trang này không động gì tới trang của trường.</p>
-    <p><b>Lớp đã đăng ký được:</b> bấm "Nhập lớp đã đăng ký" ở cuối cột Đăng ký rồi dán mã, hoặc dán nguyên bảng lớp chép từ trang của trường. Trang giữ các lớp đó trong mọi TKB dù đã đầy.</p>
-    <p><b>Chờ người hủy lớp:</b> muốn xếp cả lớp đã đầy của một môn thì tích "Xếp cả lớp đã hết chỗ" ở nút ⋯ của môn đó. Chỉ chờ đúng một lớp thì gõ mã ở "Ghim hoặc loại lớp" rồi bấm "Chờ chỗ". Khi số mới cho thấy lớp có chỗ lại, trang báo ngay trên đầu.</p>
-    <p><b>Kỳ sau:</b> dán link hoặc thả file TKB của kỳ mới. Trang tự tạo kỳ mới, giữ thứ tự ưu tiên và giờ bận cũ. Kỳ cũ vẫn còn, chọn lại ở ô cạnh tên trang. Bộ môn đã lưu dùng được cho mọi kỳ.</p>
-    <p><b>Cách tính:</b> trang xét mọi cách ghép lớp không trùng giờ theo từng tuần, rồi giữ tất cả TKB tốt nhất theo đúng thứ tự ưu tiên. TKB ngang nhau thì xếp từ dễ đến khó đăng ký: so môn còn ít chỗ nhất trước. Số chỗ của một môn cộng mọi lớp cùng giờ thay được cho nhau.</p>
-    <p><b>Thứ tự đăng ký:</b> lớp còn 5 chỗ trở xuống lên đầu, sau đó tới lớp có vẻ đầy nhanh nhất. Tốc độ đầy là ước tính từ những lần sĩ số đã thay đổi, càng nhiều lần cập nhật càng sát.</p>
-    <p>Lớp BT hoặc TH đi kèm lớp LT thì luôn được chọn thành cặp. Môn có thí nghiệm thì phải có thêm một lớp TN, bỏ được ở nút ⋯ của môn.</p>
-    <p class="rong"><b>Sắp màn hình:</b> kéo vạch giữa hai cột để chỉnh độ rộng, bấm đúp vào vạch thì về như cũ. Nút Ẩn cất bớt một cột, bấm vào dải hẹp ở chỗ đó thì cột hiện lại.</p>
-  </details>
-</section>
-<div class="vach" data-vach="tc" role="separator" aria-orientation="vertical" aria-label="Độ rộng cột Môn và ưu tiên" title="Kéo để chỉnh độ rộng, bấm đúp để về như cũ" tabindex="0" hidden></div>
+<div id="luuy" aria-label="Lưu ý" hidden></div>
+<div id="hai">
+<button class="dai" data-hien="ben" hidden>Hiện cột bên trái</button>
+<div id="ben">
+  <section data-khoi="mon" aria-labelledby="hMon">
+    <div class="dau"><div><h2 id="hMon">Kỳ này bạn học gì?</h2><small id="tMon"></small></div><button class="datlai" data-datlai="mon" aria-label="Đặt lại Môn học">Đặt lại</button></div>
+    <div class="than">
+      <div class="tim"><input id="oTim" role="combobox" aria-expanded="false" aria-controls="goi" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Gõ mã hoặc tên môn để thêm" aria-label="Thêm môn theo mã hoặc tên"><ul id="goi" role="listbox" hidden></ul></div>
+      <div id="dsMon"></div>
+      <div class="phu"><button id="bNhom">Tạo nhóm tự chọn</button><button id="bBo">Bộ môn đã lưu</button><button data-nhapdk>Nhập lớp đã đăng ký</button></div>
+    </div>
+    <div class="chan"><button class="chinh" data-tab="uu" id="bTiepUu">Tiếp: chọn ưu tiên</button></div>
+  </section>
 
-<button class="dai" data-hiencot="li" aria-label="Mở lại cột Lịch tuần" title="Mở lại cột này" hidden>Lịch tuần</button>
-<section id="lich" aria-labelledby="hLi">
-  <div id="luuy" aria-label="Lưu ý" hidden></div>
+  <section data-khoi="uu" aria-labelledby="hUu">
+    <div class="dau"><div><h2 id="hUu">Bạn muốn lịch thế nào?</h2><small>Trang đã đặt sẵn những điều hay gặp, bỏ qua bước này cũng được.</small></div></div>
+    <div class="than">
+      <div class="muc"><div class="ten"><h3>Buổi muốn nghỉ</h3><button class="datlai" data-datlai="ban" aria-label="Đặt lại Buổi muốn nghỉ và giờ bận">Đặt lại</button></div>
+        <table id="bangNghi"></table>
+        <div class="dau2" id="dsBan"></div>
+        <details id="dGio"><summary>Bận theo giờ khác</summary>
+          <div class="thu" id="thuBan" role="group" aria-label="Thứ"></div>
+          <div class="tugio"><label for="banTu">Từ</label><input id="banTu" class="gio" inputmode="numeric" maxlength="5" autocomplete="off" value="18:00"><label for="banDen">đến</label><input id="banDen" class="gio" inputmode="numeric" maxlength="5" autocomplete="off" value="22:00"><button id="bThemBan">Thêm</button></div>
+          <button id="bTo" aria-pressed="false">Tô thẳng trên lịch</button>
+        </details>
+      </div>
+      <div class="muc"><div class="ten"><h3>Điều nào quan trọng hơn?</h3><button class="datlai" data-datlai="uu" aria-label="Đặt lại Thứ tự ưu tiên">Đặt lại</button></div>
+        <small>Dòng trên được xét trước. Kéo để đổi thứ tự, bấm để sửa hoặc tắt. Số là của cả kỳ, càng nhỏ càng tốt.</small>
+        <ol id="uutien"></ol>
+        <button id="bThemTC">Thêm tiêu chí</button>
+      </div>
+      <div class="muc nang"><h3>Khi cần kỹ hơn</h3>
+        <details id="dBan"><summary>Học chung với bạn <small id="tBanBe"></small></summary>
+          <p>Trang ưu tiên xếp bạn vào cùng lớp với họ ở những môn hai người cùng học.</p>
+          <ul id="dsBanBe"></ul>
+          <div class="hangnut"><button id="bThemBanBe">Thêm bạn</button><button class="datlai" data-datlai="banbe" aria-label="Đặt lại Học chung với bạn">Đặt lại</button></div>
+        </details>
+        <details id="dLoc"><summary>Lọc lớp <small id="tLoc"></small></summary>
+          <span class="nhan">Chương trình</span><small>Số lớp là của những môn bạn đã thêm.</small><div class="bat" id="locQL"></div>
+          <div id="hKhoa"><span class="nhan">Lớp dành cho khóa</span><div class="bat" id="locKhoa"></div></div>
+          <label class="tick"><input type="checkbox" id="boChuaMo">Bỏ lớp trường ghi chưa mở đăng ký</label>
+          <label class="nhan" for="boGhi">Bỏ lớp có ghi chú chứa chữ</label><input id="boGhi" autocomplete="off" placeholder="Ví dụ: tài năng, Việt Nhật">
+          <div class="hangnut"><button class="datlai" data-datlai="loc" aria-label="Đặt lại Lọc lớp">Đặt lại</button></div>
+        </details>
+        <details id="dGhim"><summary>Ghim, loại hoặc chờ một lớp <small id="tGhim"></small></summary>
+          <p>Lớp ghim thì lịch nào cũng phải có. Lớp đã đầy mà bạn đợi có người hủy thì bấm Chờ chỗ.</p>
+          <form id="fMa"><input id="oMa" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Mã lớp" aria-label="Mã lớp"><button value="ghim">Ghim</button><button value="loai">Loại</button><button value="cho">Chờ chỗ</button></form>
+          <div class="dau2" id="dau"></div>
+          <div class="hangnut"><button class="datlai" data-datlai="ghim" aria-label="Đặt lại Ghim, loại hoặc chờ một lớp">Đặt lại</button></div>
+        </details>
+      </div>
+    </div>
+    <div class="chan"><button class="chinh" data-tab="dk" id="bTiepDK">Tiếp: đăng ký</button></div>
+  </section>
+
+  <section data-khoi="dk" id="dangky" aria-labelledby="hDK">
+    <div class="dau"><div><h2 id="hDK">Đăng ký</h2><small id="tDK"></small></div><button id="bChep">Chép hết mã</button></div>
+    <div class="than">
+      <div id="dkCo"><ol id="ds"></ol><div id="dsCho"></div><div id="daXong"></div></div>
+      <div class="phu"><button id="bNhap" data-nhapdk>Nhập lớp đã đăng ký</button><button class="datlai" data-datlai="dk" aria-label="Đặt lại Thứ tự đăng ký">Đặt lại</button></div>
+    </div>
+    <div class="chan"><button class="chinh" id="bNhanh"><span>Bắt đầu đăng ký</span><small id="demNho"></small></button></div>
+  </section>
+</div>
+<div class="vach" role="separator" aria-orientation="vertical" aria-label="Độ rộng cột bên trái" title="Kéo để chỉnh độ rộng, bấm đúp để về như cũ" tabindex="0"><button data-an="ben" title="Ẩn cột bên trái" aria-label="Ẩn cột bên trái">‹</button><button data-an="lich" title="Ẩn lịch" aria-label="Ẩn lịch">›</button></div>
+
+<section id="lich" aria-label="Lịch tuần">
   <div id="hong" hidden></div>
   <div id="trong" hidden></div>
-  <div id="chon" aria-label="Chọn TKB" hidden>
-    <h2 id="hLi">Lịch tuần</h2>
-    <div class="chip" id="chip"></div>
-    <div class="moi"><button id="bTruoc" aria-label="TKB trước">‹</button><select id="sTKB" aria-label="TKB đang xem"></select><button id="bSau" aria-label="TKB sau">›</button></div>
-    <button data-ancot="li" aria-label="Ẩn cột Lịch tuần">Ẩn</button>
+  <div id="chon" hidden>
+    <div class="moi"><button id="bTruoc" aria-label="Lịch trước">‹</button><div class="chonlich"><h2 id="hLi"></h2><select id="sTKB" aria-label="Chọn lịch"></select></div><button id="bSau" aria-label="Lịch sau">›</button></div>
     <p id="tongket"></p>
+    <p id="so4"></p>
   </div>
-  <div id="oLich" hidden>
-    <div id="luoi" class="luoi"></div>
-    <div class="chanlich"><button id="bTo" aria-pressed="false">Tô giờ bận</button><button id="bXuat">Đưa sang Google Calendar</button><small id="goiY" hidden>Kéo trên lịch để đánh dấu giờ bận. Bấm vào ô đã tô để bỏ.</small></div>
-  </div>
+  <p id="goiY" hidden><span>Kéo trên lịch để đánh dấu giờ bận, bấm vào ô đã tô để bỏ.</span><button id="bToXong">Xong</button></p>
+  <div id="luoi" class="luoi" hidden></div>
 </section>
-<div class="vach" data-vach="dk" role="separator" aria-orientation="vertical" aria-label="Độ rộng cột Đăng ký" title="Kéo để chỉnh độ rộng, bấm đúp để về như cũ" tabindex="0" hidden></div>
-
-<aside id="dangky" aria-labelledby="hDK" hidden>
-  <div class="daucot"><dl id="so4"></dl><button data-ancot="dk" aria-label="Ẩn cột Đăng ký">Ẩn</button></div>
-  <div class="dau"><h2 id="hDK">Thứ tự đăng ký</h2><button class="datlai" data-datlai="dk" aria-label="Đặt lại Thứ tự đăng ký">Đặt lại</button><button id="bChep">Chép hết mã</button></div>
-  <ol id="ds" class="dsthe"></ol><div id="dsCho"></div><div id="daXong"></div><button id="bNhap" data-nhapdk>Nhập lớp đã đăng ký</button>
-</aside>
-<button class="dai" data-hiencot="dk" aria-label="Mở lại cột Đăng ký" title="Mở lại cột này" hidden>Đăng ký</button>
+<button class="dai" data-hien="lich" hidden>Hiện lịch</button>
+</div>
 </main>
 
+<div id="theLop" popover></div>
 <div id="nhanh" role="dialog" aria-modal="true" aria-label="Đăng ký nhanh" hidden></div>
 
 <dialog id="dNap" aria-labelledby="hNap"><div class="dau"><h2 id="hNap">Dữ liệu TKB</h2><button data-dong>Đóng</button></div>
   <div class="trong">
-    <form class="link" id="fFRC"><label for="lFRC">Link TKB của FRC (Google Sheets)</label><div><input id="lFRC" type="url" autocomplete="off" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/d/..."><button>Lưu link</button></div><p id="ttFRC"></p></form>
-    <form class="link" id="fTruong"><label for="lTruong">Link TKB của trường (SharePoint)</label><div><input id="lTruong" type="url" autocomplete="off" spellcheck="false" placeholder="https://husteduvn-my.sharepoint.com/:x:/..."><button>Lưu link</button></div><p id="ttTruong"></p></form>
+    <form class="fLink"><label for="oLink">Thêm link TKB</label><div><input id="oLink" type="url" autocomplete="off" spellcheck="false" placeholder="Link của FRC hoặc của trường"><button>Lưu link</button></div></form>
+    <p class="loi" role="alert"></p>
+    <ul class="kho" id="dsNguon"></ul>
     <div id="caiTienIch" hidden>
       <p><b>File của trường cần đăng nhập HUST</b>, nên phải có tiện ích Chrome này mới tự lấy được. Cài một lần, khoảng một phút:</p>
       <ol><li><a href="tien-ich/xep-tkb-tien-ich.zip" download>Tải tiện ích</a>, bấm chuột phải vào file vừa tải, chọn "Extract All" (Giải nén tất cả). Thư mục giải nén ra thì để yên, đừng xóa.</li><li>Mở <button type="button" class="ma" data-chep="chrome://extensions">chrome://extensions</button> (bấm để chép, dán vào thanh địa chỉ), bật "Chế độ dành cho nhà phát triển" ở góc phải.</li><li>Bấm "Tải tiện ích đã giải nén", chọn thư mục vừa giải nén (bên trong có file manifest.json), rồi tải lại trang này.</li></ol>
@@ -136,20 +137,39 @@
     </div>
     <div class="hangnut"><button class="chinh" id="bCapNhat">Cập nhật ngay</button></div>
     <h3>Hoặc thả file</h3>
-    <label class="tha"><b>Thả file .xlsx hoặc bấm để chọn</b><small>Lớp nào có số mới hơn thì trang dùng số đó.</small><input type="file" class="oFile" accept=".xlsx,.json" multiple hidden></label>
-    <p class="loi" role="alert"></p>
+    <label class="tha"><b>Thả file .xlsx hoặc bấm để chọn</b><small>Nhận file của trường và của FRC. Lớp nào có số mới hơn thì trang dùng số đó.</small><input type="file" class="oFile" accept=".xlsx,.json" multiple hidden></label>
     <h3>Đang có trên máy này</h3><ul class="kho" id="dsKho"></ul>
   </div></dialog>
 <dialog id="dChia" aria-labelledby="hChia"><div class="dau"><h2 id="hChia">Chia sẻ</h2><button data-dong>Đóng</button></div>
   <div class="trong">
     <h3>Cho bạn bè</h3><p>Link mở ra sẵn môn, thầy cô và thứ tự ưu tiên của bạn. Người nhận sửa thoải mái, không ảnh hưởng tới bạn.</p>
     <div class="hangnut"><button class="chinh" id="bLinkBan">Chép link cho bạn bè</button></div>
-    <h3>Để học chung lớp</h3><p>Gửi danh sách mã lớp của bạn, bạn bè dán vào phần "Học chung với bạn" trên trang của họ.</p>
+    <h3>Để học chung lớp</h3><p>Gửi danh sách mã lớp của bạn, bạn bè dán vào phần "Học chung với bạn" ở bước Ưu tiên trên trang của họ.</p>
     <div class="hangnut"><button id="bMaBan">Chép mã lớp của mình</button></div>
     <h3>Sang máy khác của bạn</h3><p>File này có đủ cài đặt, lớp đã đăng ký và dữ liệu lớp. Mở trang trên máy kia rồi thả file vào là tiếp tục được ngay.</p>
     <div class="hangnut"><button id="bLuuFile">Lưu ra file</button><button id="bLinkMinh">Chép link đủ dấu đã đăng ký</button></div>
   </div></dialog>
 <dialog id="dSua" aria-labelledby="hSua"><div class="dau"><div><h2 id="hSua"></h2><small id="tSua"></small></div><button data-dong>Đóng</button></div><div class="trong" id="nSua"></div></dialog>
+<dialog id="dDung" aria-labelledby="hDung"><div class="dau"><h2 id="hDung">Cách dùng</h2><button data-dong>Đóng</button></div>
+  <div class="trong chu">
+    <h3>Ba bước</h3>
+    <ol><li><b>Chọn môn:</b> gõ mã hoặc tên. Chọn thầy cô ngay dưới tên môn, bấm ⋯ để chỉnh thêm.</li><li><b>Ưu tiên:</b> bấm vào những buổi muốn nghỉ, kéo điều quan trọng lên trên.</li><li><b>Đăng ký:</b> làm theo thứ tự trang đưa ra, lớp dễ hết nằm trên cùng.</li></ol>
+    <h3>Lúc đăng ký</h3>
+    <p>Mở trang đăng ký của trường cạnh trang này rồi bấm "Bắt đầu đăng ký". Trang chép sẵn mã lớp, bạn dán vào ô tìm của trường và tích. Quay lại bấm Enter là mã tiếp theo đã được chép. Lớp nào đầy thì bấm X, trang tính lại và chép luôn lớp thay thế. Trang này không động gì tới trang của trường.</p>
+    <h3>Lớp đã đăng ký được</h3>
+    <p>Bấm "Nhập lớp đã đăng ký" rồi dán mã, hoặc dán nguyên bảng lớp chép từ trang của trường. Trang giữ các lớp đó trong mọi lịch dù đã đầy.</p>
+    <h3>Chờ người hủy lớp</h3>
+    <p>Muốn xếp cả lớp đã đầy của một môn thì bấm ⋯ ở môn đó, tích "Xếp cả lớp đã hết chỗ". Chỉ chờ đúng một lớp thì sang bước Ưu tiên, mở "Ghim, loại hoặc chờ một lớp", gõ mã rồi bấm "Chờ chỗ". Khi số mới cho thấy lớp có chỗ lại, trang báo ngay trên đầu.</p>
+    <h3>Kỳ sau</h3>
+    <p>Dán link hoặc thả file TKB của kỳ mới. Trang tự tạo kỳ mới, giữ thứ tự ưu tiên và giờ bận cũ. Kỳ cũ vẫn còn, chọn lại ở ô cạnh tên trang. Bộ môn đã lưu dùng được cho mọi kỳ.</p>
+    <h3>Trang chọn lịch thế nào</h3>
+    <p>Trang xét mọi cách ghép lớp không trùng giờ theo từng tuần, rồi giữ tất cả lịch tốt nhất theo đúng thứ tự ưu tiên. Lịch ngang nhau thì xếp từ dễ đến khó đăng ký: so môn còn ít chỗ nhất trước. Số chỗ của một môn cộng mọi lớp cùng giờ thay được cho nhau.</p>
+    <p>Lớp BT hoặc TH đi kèm lớp LT thì luôn được chọn thành cặp. Môn có thí nghiệm thì phải có thêm một lớp TN, bỏ được ở nút ⋯ của môn.</p>
+    <h3>Thứ tự đăng ký</h3>
+    <p>Lớp còn 5 chỗ trở xuống lên đầu, sau đó tới lớp có vẻ đầy nhanh nhất. Tốc độ đầy là ước tính từ những lần sĩ số đã thay đổi, càng nhiều lần cập nhật càng sát.</p>
+    <h3 class="rong">Sắp màn hình</h3>
+    <p class="rong">Kéo vạch giữa hai cột để chỉnh độ rộng, bấm đúp vào vạch thì về như cũ. Hai mũi tên trên vạch ẩn bớt một cột.</p>
+  </div></dialog>
 
 <script src="js/du-lieu.js?v=1f6c3915a9"></script>
 <script src="js/giai.js?v=1f6c3915a9"></script>

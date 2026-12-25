@@ -90,9 +90,9 @@ function dungNhanh(A) {
   const pad = n => String(n).padStart(2, "0"), oGio = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
   function veDem() {
     const o = el.querySelector(".dem"), t = A.layGio(); if (!o || suaGio) return;
-    if (!t) { o.innerHTML = `<p>Giờ mở đăng ký</p><button data-v="gio">Đặt giờ để đếm ngược</button>`; return; }
+    if (!t) { o.innerHTML = `<button data-v="gio">Đặt giờ mở để đếm ngược</button>`; return; }
     const d = new Date(t), luc = `${pad(d.getHours())}:${pad(d.getMinutes())} ngày ${d.getDate()}/${d.getMonth() + 1}`, c = chuDem(t - gioThat());
-    o.innerHTML = `<p>${c ? `Mở lúc ${luc}, còn` : `Mở từ ${luc}`}</p><b>${c || "Đang mở"}</b><button data-v="gio">Đổi giờ</button>${lech ? `<small>Đồng hồ máy bạn ${lech > 0 ? "chậm" : "nhanh"} ${Math.round(Math.abs(lech) / 1000)} giây, đã tính bù.</small>` : ""}`;
+    o.innerHTML = `<span>${c ? `Mở lúc ${luc}, còn` : `Mở từ ${luc}`}</span><b>${c || "Đang mở"}</b><button data-v="gio">Đổi giờ</button>${lech ? `<small>Đồng hồ máy bạn ${lech > 0 ? "chậm" : "nhanh"} ${Math.round(Math.abs(lech) / 1000)} giây, đã tính bù.</small>` : ""}`;
   }
 
   // ---- drawing
@@ -132,7 +132,8 @@ function dungNhanh(A) {
   }
   function ve() {
     if (!mo) return;
-    el.innerHTML = `<div class="tren"><h1>Đăng ký nhanh</h1>${tinMoi ? `<p class="somoi">${coLai.length ? `Lớp bạn chờ có chỗ lại: ${coLai.slice(0, 4).map(A.nutMa).join(", ")}. ` : ""}${esc(tinMoi)} <button data-v="somoi">Dùng số mới<kbd>N</kbd></button></p>` : ""}<button data-v="dong">Đóng</button></div><main>${bang()}</main><aside><div class="dem">${suaGio ? `<form><label for="nGio">Giờ mở đăng ký</label><input id="nGio" type="datetime-local" value="${A.layGio() ? oGio(A.layGio()) : ""}"><button>Lưu</button></form>` : ""}</div>${A.kq?.ok ? danhSach() : ""}</aside>`;
+    const u = A.kq?.ok && nay(), mau = !A.kq?.ok ? 30 : buoc === "gui" && daTich().length ? 90 : u ? A.mauCua(u.hp) : 150;      // the screen takes the colour of the class, so moving on to the next one is hard to miss
+    el.innerHTML = `<div class="tren"><h1>Đăng ký nhanh</h1><div class="dem">${suaGio ? `<form><label for="nGio">Giờ mở đăng ký</label><input id="nGio" type="datetime-local" value="${A.layGio() ? oGio(A.layGio()) : ""}"><button>Lưu</button></form>` : ""}</div>${tinMoi ? `<p class="somoi">${coLai.length ? `Lớp bạn chờ có chỗ lại: ${coLai.slice(0, 4).map(A.nutMa).join(", ")}. ` : ""}${esc(tinMoi)} <button data-v="somoi">Dùng số mới<kbd>N</kbd></button></p>` : ""}<button data-v="dong">Đóng</button></div><main style="--h:${mau}">${bang()}</main><aside>${A.kq?.ok ? danhSach() : ""}</aside>`;
     veDem();
     const h = el.querySelector(".hong"); if (h) A.veHong(h);
     if (!el.contains(document.activeElement)) el.focus({ preventScroll: true });
@@ -159,7 +160,7 @@ function dungNhanh(A) {
   }, true);
 
   // The page underneath stays drawn but must not take the keyboard
-  const che = bat => { document.body.classList.toggle("nhanh", bat); document.querySelectorAll("body > main, nav.tab, header > :not(#tin)").forEach(x => x.inert = bat); };
+  const che = bat => { document.body.classList.toggle("nhanh", bat); document.querySelectorAll("body > main, body > header").forEach(x => x.inert = bat); };
   function dong() { mo = false; el.hidden = true; el.innerHTML = ""; che(false); clearInterval(dem); tinMoi = ""; A.khiDong(); }
   return {
     get mo() { return mo; }, ve,
