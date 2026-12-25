@@ -113,7 +113,7 @@ function tinhDuPhong() {
 }
 const khiLop = c => [...new Set(c.buoi.map(b => `${thu(b.d)} ${gio(b.s)}`))].join(" và ") || "chưa có lịch", khiMa = m => khiLop(LOP[m]);
 function chuDuPhong(comp, sau) {
-  const r = DP.get(comp); if (!r) return "Đang tính lớp dự phòng…"; const u = xem.ds.find(u => u.comp === comp), cho = dangCho(u); if (!r[0]?.ma) return `<b>${cho ? "Không chờ được thì không còn cách xếp nào" : "Hết là không còn cách xếp nào"}</b>`; let cu = chinh(u), c0 = comp;
+  const r = DP.get(comp); if (!r) return "Đang tính lớp dự phòng…"; const u = xem.ds.find(u => u.comp === comp), cho = dangCho(u) || duocCho(u); if (!r[0]?.ma) return `<b>${cho ? "Không chờ được thì không còn cách xếp nào" : "Hết là không còn cách xếp nào"}</b>`; let cu = chinh(u), c0 = comp;
   return (cho ? "Chờ không được thì lấy " : "Hết thì ") + r.slice(0, sau).filter(x => x?.ma).map(x => { const c = LOP[x.ma], g = c.buoi.length && cu.buoi.map(b => `${b.d}.${b.s}`).join() === c.buoi.map(b => `${b.d}.${b.s}`).join(), t = `${nutMa(x.ma)} ${x.comp !== c0 ? esc(tenComp(x.comp)) + " " : ""}${g ? "cùng giờ" : khiMa(x.ma)}, còn ${so(c.con)}${x.boThay ? `, ${c.gv ? "GV " + esc(c.gv) : "GV khác"}` : ""}${x.doi.length ? `, đổi thêm ${x.doi.length} lớp` : ""}`; cu = c; c0 = x.comp; return t; }).join("; rồi ");
 }
 function ganXem() { for (const u of xem.ds) u.chinh = maChinh(u); xem.cs = Object.fromEntries(kq.CS.tc.map(t => [t.id, []])); chiSo(KY, kq.CS, xem.ds).forEach((v, i) => xem.cs[kq.CS.cs[i].id].push(v)); }
@@ -135,7 +135,7 @@ function veNguon() {
   p.innerHTML = `<b>${dau}</b><small>${duoi}</small>`; p.classList.toggle("cu", !!hong.length || cu);
 }
 function veTrong() {
-  const bo = dsBo(); $("trong").innerHTML = `<h2>Thêm môn để xem TKB</h2><p>Gõ mã hoặc tên ở ô "Thêm môn". Dán nhiều mã cùng lúc cũng được, ví dụ IT3040, IT3070, MI1131.</p><div class="sua"><button class="chinh" data-tab="tc">Thêm môn</button>${bo.length ? '<button data-bo-mon>Dùng bộ môn đã lưu</button>' : ""}</div>`; $("tuychinh").scrollTop = 0; $("dMon").open = true;
+  const bo = dsBo(); $("trong").innerHTML = `<h2>Thêm môn để xem TKB</h2><p>Gõ mã hoặc tên ở ô "Thêm môn". Dán nhiều mã cùng lúc cũng được, ví dụ IT3040, IT3070, MI1131. Lớp nào đăng ký được rồi thì nhập mã lớp, trang tự thêm môn của lớp đó.</p><div class="sua"><button class="chinh" data-tab="tc">Thêm môn</button>${bo.length ? '<button data-bo-mon>Dùng bộ môn đã lưu</button>' : ""}<button data-nhapdk>Nhập lớp đã đăng ký</button></div>`; $("tuychinh").scrollTop = 0; $("dMon").open = true;
 }
 const nhomCua = hp => cd.nhom.find(g => g.id === monCua(hp)?.nhom);
 const moTaTKB = x => { const tc = x.ds.filter(u => nhomCua(u.hp) && u.phan === "chinh").sort((a, b) => cd.mon.findIndex(m => m.ma === a.hp) - cd.mon.findIndex(m => m.ma === b.hp)).map(u => `${tenMon(u.hp)}${u.buoi[0] ? " " + thu(u.buoi[0].d) : ""}`), n = x.ds.filter(dangCho).length, it = Math.min(...x.ds.filter(u => !dangCho(u)).map(u => u.cho)); return `${x.ma}\u2003\u2003\u2003${n ? `${n} lớp đang chờ chỗ${isFinite(it) ? `, môn khác ít nhất còn ${so(it)}` : ""}` : isFinite(it) ? `Môn ít chỗ nhất còn ${so(it)}` : "Đã đăng ký đủ"}${tc.length ? `. ${tc.join(", ")}` : ""}`; };
@@ -150,6 +150,8 @@ function veChon() {
 }
 // Waiting for someone to cancel. COLAI: classes of "arrange full classes too" courses that went from full to free between two sets of numbers, kept per term
 let COLAI = [];
+// The student waits for class u: chosen by its code, or it was full earlier in a course where full classes are arranged too. When it is full again the answer is to keep waiting, not to take the backup
+const duocCho = u => cd.cho.includes(maChinh(u)) || (COLAI.includes(maChinh(u)) && choCa(cd, u.hp, u.phan)), choTiep = u => duocCho(u) || (chinh(u).con <= 0 && choCa(cd, u.hp, u.phan));
 const vuaCoCho = (cu, moi) => { const cha = new Set(Object.values(moi).filter(c => !dungRieng(c)).map(c => c.kem)); return Object.values(moi).filter(c => !cha.has(c.ma) && cu[c.ma]?.con <= 0 && c.con > 0 && choCa(cd, c.hp, phanCua(c))).map(c => c.ma); };
 const nhoCoLai = (cu, moi) => { COLAI = [...new Set([...vuaCoCho(cu, moi), ...COLAI.filter(m => moi[m]?.con > 0 && choCa(cd, moi[m].hp, phanCua(moi[m])))])]; kho.ghi("colai:" + ky, COLAI); };
 // Why class m cannot be used now, "" when it can. cho: the class is being waited for, so having no seat is fine
@@ -172,9 +174,10 @@ function veLuuY() {
   if (cc.length > 4) l.push({ moi: true, t: `Còn ${cc.length - 4} lớp bạn chờ cũng đang có chỗ: ${cc.slice(4, 12).map(nutMa).join(", ")}${cc.length > 12 ? "…" : ""}`, nut: [] });
   if (kq?.ok && kq.chac === false) them("Các môn này có quá nhiều lớp nên trang dừng tính sau vài giây. Đây là TKB tốt nhất tìm được, có thể vẫn còn TKB tốt hơn. Chọn thầy cô hoặc thêm giờ bận để thu hẹp lại.");
   for (const b of kq?.bao || []) if (b.loai === "ghim") { const v = viSao(b.ma); them(`Lớp ghim ${tenLop(b.ma)} ${v || "không hợp với cài đặt"}, nên tạm bỏ qua.`, ...(v === "đã hết chỗ" ? [["Chờ chỗ", () => doi(c => datCho(c, lopCon(b.ma)), `Chờ chỗ lớp ${b.ma}.`)]] : []), ["Bỏ ghim", () => doi(c => { c.ghim = c.ghim.filter(m => m !== b.ma); }, `Bỏ ghim lớp ${b.ma}.`)]); }
-    else if (b.loai === "cho") them(`Lớp đang chờ ${tenLop(b.ma)} ${viSao(b.ma, true) || "không hợp với cài đặt"}, nên tạm bỏ qua.`, ["Thôi chờ", () => thoiChoMa(b.ma)]);
     else if (b.loai === "khung") them(`Giờ đã chọn cho <b>${esc(tenComp(b.comp))}</b> không còn lớp nào, nên tạm bỏ qua.`, ["Bỏ ghim", () => doi(c => { delete c.khung[b.comp]; }, `Bỏ ghim giờ của ${tenComp(b.comp)}.`)]);
-    else them(`Không tìm thấy lớp <b>${esc(b.ma)}</b> bạn đánh dấu đã đăng ký trong file.`, ["Bỏ dấu", () => doi(c => { c.daDK = c.daDK.filter(m => m !== b.ma); c.daTich = c.daTich.filter(m => m !== b.ma); }, `Bỏ dấu của lớp ${b.ma}.`)]);
+    else if (b.loai === "dk") them(`Không tìm thấy lớp <b>${esc(b.ma)}</b> bạn đánh dấu đã đăng ký trong file.`, ["Bỏ dấu", () => doi(c => { c.daDK = c.daDK.filter(m => m !== b.ma); c.daTich = c.daTich.filter(m => m !== b.ma); }, `Bỏ dấu của lớp ${b.ma}.`)]);
+  // the solver stays silent about a waited class when another class of that part is registered, so ask for the reason here too
+  for (const m of cd.cho) { const v = viSao(m, true) || ((kq?.bao || []).some(b => b.loai === "cho" && b.ma === m) ? "không hợp với cài đặt" : ""); if (v) them(`Lớp đang chờ ${tenLop(m)} ${v}, nên tạm bỏ qua.`, ["Thôi chờ", () => thoiChoMa(m)]); }
   const la = cd.mon.filter(m => !DL.mon[m.ma]); if (la.length) them(`File kỳ này không có môn <b>${la.map(m => esc(m.ma)).join(", ")}</b>.`, ["Bỏ các môn đó", () => doi(c => { c.mon = c.mon.filter(m => DL.mon[m.ma]); }, "Bỏ môn không có trong file.")]);
   if (!DL.coGV && cd.mon.length) them("File của trường không ghi tên thầy cô. Thêm link hoặc file FRC của kỳ này để chọn thầy cô.", ["Thêm FRC", moNap]);
   const h = $("luuy"); h.hidden = !l.length; h.innerHTML = l.map((x, i) => `<p${x.moi ? ' class="cocho"' : ""}><span>${x.t}</span>${x.chep ? `<button data-chep="${esc(x.chep)}">Chép mã</button>` : ""}${x.nut.map(([n], j) => `<button data-i="${i}.${j}">${n}</button>`).join("")}</p>`).join(""); h.onclick = e => { const b = e.target.closest("[data-i]"); if (!b) return; const [i, j] = b.dataset.i.split("."); l[i].nut[j][1](); };
@@ -193,7 +196,7 @@ function dongLop(u) {
   const c = chinh(u), m = u.lop[0], k = maChinh(u), cb = canhBao(u), dk = chuDuKien(c.con, tocDoCua(u)), ban = cungBan(u), tich = daTich(u), cho = dangCho(u), cungCho = cd.cho.filter(x => x !== k && LOP[x] && compCua(LOP[x]) === u.comp), nut = (v, chu, chinh) => `<button data-viec="${v}"${chinh ? ' class="chinh"' : ""}>${chu}</button>`;
   return `<details class="lop${cho ? " cho" : c.con <= 5 ? " gap" : c.con <= 20 ? " it" : ""}${vuaDoi.has(u.comp) ? " moi" : ""}${tich ? " tich" : ""}" data-comp="${esc(u.comp)}"${moThe.has(u.comp) ? " open" : ""}><summary>${nutMa(k)}<span>${esc(nganGon(u))}${ban.length ? `, chung với ${esc(ban.join(", "))}` : ""}</span><b>${tich ? "đã tích" : cho ? "đang chờ chỗ" : `còn ${so(c.con)}`}</b><i class="day" title="Đã có ${so(c.dk)} trên ${so(c.max)} chỗ"><i style="width:${Math.min(100, c.max ? c.dk / c.max * 100 : 0)}%"></i></i></summary>
     <p>${esc(chiTiet(u))}</p>${m.length > 1 ? `<p>Đi kèm lớp LT ${nutMa(m[0])}</p>` : ""}${cho ? `<p>${cd.vanHet[k] ? `File ghi còn ${so(c.max - c.dk)} chỗ nhưng bạn báo vẫn hết` : `Đã có ${so(c.dk)} trên ${so(c.max)} chỗ`}, số lúc ${khi(c.luc)}</p>${cungCho.length ? `<p>Cũng chờ ${cungCho.map(nutMa).join(", ")}</p>` : ""}` : ""}${dk && !tich && !cho ? `<p>Ước tính đầy sau ${dk} nếu nhanh như lúc cao nhất đã thấy</p>` : ""}${cb ? `<p><b>${esc(cb)}</b></p>` : ""}${tich ? "" : `<p data-dp="${esc(u.comp)}">${chuDuPhong(u.comp, 3)}</p>`}
-    <div class="nut">${nut("xong", "Đã đăng ký", 1)}${tich ? nut("botich", "Bỏ tích") : cho ? nut("thoi", "Thôi chờ") + nut("doi", "Đổi lớp khác") : cd.cho.includes(k) ? nut("van", "Vẫn hết chỗ") + nut("thoi", "Thôi chờ") : nut("het", "Hết chỗ") + nut("doi", "Đổi lớp khác")}</div></details>`;
+    <div class="nut">${nut("xong", "Đã đăng ký", 1)}${tich ? nut("botich", "Bỏ tích") : cho ? nut("thoi", "Thôi chờ") + nut("doi", "Đổi lớp khác") : duocCho(u) ? nut("van", "Vẫn hết chỗ") + nut("thoi", "Thôi chờ") : nut("het", "Hết chỗ") + nut("doi", "Đổi lớp khác")}</div></details>`;
 }
 // A waited class whose part already has a registered class: the timetable keeps the registered one, this row keeps watching the other
 function dongGiu(m) {
@@ -268,9 +271,9 @@ const dangKyLop = m => doi(c => ghiDK(c, m), `Đã đăng ký ${tenComp(compCua(
 // Bỏ dấu hết chỗ của lớp m, hoặc của mọi lớp. Môn nào vì dấu đó mà phải nhận người khác dạy thì trả lại thầy cô đã chọn
 const boHet = (c, m) => { for (const x of c.mon) if (x.thayCu && (!m || LOP[m]?.hp === x.ma)) { if (!x.thay.length) x.thay = x.thayCu; delete x.thayCu; } c.hetCho = m ? c.hetCho.filter(x => x !== m) : []; };
 // Lớp u hết chỗ, hoặc thôi chờ lớp u: làm đúng theo lớp dự phòng đang ghi trên màn hình, kể cả khi phải nhận người khác dạy
-const hetChoLop = async u => { const m = maChinh(u); let d = DP.get(u.comp); if (!d) { const l = luot; await thoPhu.goi("duphong", { lop: LOP, cd: cdTinh(), khoa: xem.khoa, sau: 1, ds: [{ comp: u.comp, ma: m }] }, (i, r) => { d = r; }).catch(() => {}); if (l !== luot) return; } const bo = d?.[0]?.boThay, cho = dangCho(u) || cd.cho.includes(m); return doi(c => { Object.assign(c, thoiCho(LOP, c, u.comp)); if (chinh(u).con > 0 && !c.hetCho.includes(m)) c.hetCho.push(m); c.ghim = c.ghim.filter(x => x !== m); if (bo) c.mon = boThayCo(c, u.hp)?.mon.map((x, i) => x.ma === u.hp ? { ...x, thayCu: c.mon[i].thay } : x) || c.mon; }, `${cho ? `Thôi chờ lớp ${m}` : `Lớp ${m} hết chỗ`}${bo ? ", nhận người khác dạy" : ""}.`); };
+const hetChoLop = async u => { const m = maChinh(u); let d = DP.get(u.comp); if (!d) { const l = luot; await thoPhu.goi("duphong", { lop: LOP, cd: cdTinh(), khoa: xem.khoa, sau: 1, ds: [{ comp: u.comp, ma: m }] }, (i, r) => { d = r; }).catch(() => {}); if (l !== luot) return; } const bo = d?.[0]?.boThay, cho = dangCho(u) || duocCho(u); return doi(c => { Object.assign(c, thoiCho(LOP, c, u.comp)); if (chinh(u).con > 0 && !c.hetCho.includes(m)) c.hetCho.push(m); c.ghim = c.ghim.filter(x => x !== m); if (bo) c.mon = boThayCo(c, u.hp)?.mon.map((x, i) => x.ma === u.hp ? { ...x, thayCu: c.mon[i].thay } : x) || c.mon; }, `${cho ? `Thôi chờ lớp ${m}` : `Lớp ${m} hết chỗ`}${bo ? ", nhận người khác dạy" : ""}.`); };
 // The school reported class u as full after submitting. A class that was being waited for goes back to waiting, any other one is marked full
-const baoHet = (c, u) => { const m = maChinh(u), x = LOP[m]; if (c.cho.includes(m) || (x.con <= 0 && choCa(c, u.hp, u.phan))) { if (x.con > 0) c.vanHet[m] = dauSo(x); return; } Object.assign(c, thoiCho(LOP, c, u.comp)); if (!c.hetCho.includes(m)) c.hetCho.push(m); };
+const baoHet = (c, u) => { const m = maChinh(u), x = LOP[m]; if (choTiep(u)) { if (x.con > 0) c.vanHet[m] = dauSo(x); return; } Object.assign(c, thoiCho(LOP, c, u.comp)); if (!c.hetCho.includes(m)) c.hetCho.push(m); };
 const boMon = (c, h) => { c.mon = c.mon.filter(m => m.ma !== h); for (const k of Object.keys(c.khung)) if (k.split(" ")[0] === h) delete c.khung[k]; for (const t of ["ghim", "daDK", "daTich", "hetCho", "cho"]) c[t] = c[t].filter(m => LOP[m]?.hp !== h); c.nhom = c.nhom.filter(g => c.mon.some(m => m.nhom === g.id)); };
 
 // ---------------------------------------------------------------- cột cài đặt: môn học
@@ -509,7 +512,7 @@ const napDL = () => { NG = { truong: tep.nho.get(ky + ":truong"), frc: tep.nho.g
 // Link vừa có số mới. Đang ở màn hình đăng ký nhanh thì chỉ báo, không tự đổi TKB dưới tay người dùng.
 async function dungSoMoi(moi, tuBam) {
   const dung = moi.filter(m => !m.boQua); if (!dung.length) return; if (!DL) { moKy(dung.map(m => m.x.ky).sort().at(-1)); datTab(cd.mon.length ? "dk" : "tc"); if (linkCho) hoiLink(); return; }
-  if (dung.some(m => m.x.ky === ky)) { if (NHANH.mo) { soMoiCho = true; const L = lopCua(ghepNguon(tep.nho.get(ky + ":truong"), tep.nho.get(ky + ":frc"))); NHANH.soMoi(soLop(LOP, L), coCho(L, [...vuaCoCho(LOP, L), ...COLAI])); } else await apDungSoMoi(); }
+  if (dung.some(m => m.x.ky === ky)) { if (NHANH.mo) { soMoiCho = true; const L = lopCua(ghepNguon(tep.nho.get(ky + ":truong"), tep.nho.get(ky + ":frc"))), co = coCho(L, vuaCoCho(LOP, L)).filter(m => !(LOP[m]?.con > 0)); NHANH.soMoi(soLop(LOP, L, co), co); } else await apDungSoMoi(); }
   const khac = dung.find(m => m.x.ky !== ky && !m.cu); if (khac) { if (tuBam) { moKy(khac.x.ky); datTab(cd.mon.length ? "dk" : "tc"); } else { ve(); tin(`Link đã có TKB kỳ ${khac.x.ky}, chọn ở ô cạnh tên trang để dùng.`); } } if (linkCho) hoiLink();
 }
 async function apDungSoMoi() { soMoiCho = false; const cu = LOP; napDL(); if (!cd.mon.length) { ve(); return tin("Đã lấy số mới."); } const L = lopCua(); nhoCoLai(cu, L); await tinh(`Có số mới: ${soLop(cu, L)}.`); }
@@ -519,9 +522,9 @@ for (const [l, f, o] of [["frc", "fFRC", "lFRC"], ["truong", "fTruong", "lTruong
 };
 $("bCapNhat").onclick = async () => { const moi = await capNhat(true); if (moi.some(m => !m.boQua)) { $("dNap").close(); await dungSoMoi(moi, true); } else if (!nguon.frc.loi && !nguon.truong.loi) tin("Chưa có số nào mới hơn."); };
 const hoiDinhKy = async () => { if (document.visibilityState === "visible" && !dangLay && !$("dNap").open && (denLuot("frc") || denLuot("truong"))) await dungSoMoi(await capNhat(false), false); };
-function soLop(cu, moi) {
+function soLop(cu, moi, tru = []) {                              // tru: classes the caller already names on their own
   const r = { doi: 0, het: [], mo: [], gio: [], gv: [], bo: [] }, dung = c => c && !c.huy && c.loai !== "LT" && choMinh(c, cd), g = c => c.buoi.map(b => `${b.d}.${b.s}.${b.e}.${b.tuan}.${b.phong}`).sort().join();
-  for (const c of Object.values(moi)) { const x = cu[c.ma]; if (!dung(c) || !dung(x)) continue; if (x.dk !== c.dk || x.max !== c.max) r.doi++; if (x.con > 0 && c.con <= 0) r.het.push(c.ma); if (x.con <= 0 && c.con > 0) r.mo.push(c.ma); if (g(x) !== g(c)) r.gio.push(c.ma); if (x.gv && x.gv !== c.gv) r.gv.push(c.ma); } for (const c of Object.values(cu)) if (dung(c) && !dung(moi[c.ma])) r.bo.push(c.ma);
+  for (const c of Object.values(moi)) { const x = cu[c.ma]; if (!dung(c) || !dung(x)) continue; if (x.dk !== c.dk || x.max !== c.max) r.doi++; if (x.con > 0 && c.con <= 0) r.het.push(c.ma); if (x.con <= 0 && c.con > 0 && !tru.includes(c.ma)) r.mo.push(c.ma); if (g(x) !== g(c)) r.gio.push(c.ma); if (x.gv && x.gv !== c.gv) r.gv.push(c.ma); } for (const c of Object.values(cu)) if (dung(c) && !dung(moi[c.ma])) r.bo.push(c.ma);
   const ke = l => l.length > 6 ? l.slice(0, 6).join(", ") + ` và ${l.length - 6} lớp nữa` : l.join(", "), s = [r.doi ? `${r.doi} lớp đổi sĩ số` : "sĩ số không đổi"]; if (r.het.length) s.push(`vừa hết chỗ: ${ke(r.het)}`); if (r.mo.length) s.push(`có chỗ lại: ${ke(r.mo)}`); if (r.gio.length) s.push(`đổi giờ, tuần hoặc phòng: ${ke(r.gio)}`); if (r.gv.length) s.push(`đổi thầy cô: ${ke(r.gv)}`); if (r.bo.length) s.push(`không còn: ${ke(r.bo)}`); return s.join("; ");
 }
 function sachFile(x) {
@@ -623,7 +626,7 @@ addEventListener("drop", e => { if (!coFile(e)) return; e.preventDefault(); docu
 
 // ---------------------------------------------------------------- màn hình đăng ký nhanh (nhanh.js)
 const NHANH = dungNhanh({
-  el: $("nhanh"), esc, gio, tenMon, tenComp, khiNao, chiTiet, maChinh, chinh, nhomDK, daTich, chuDuPhong, hetChoLop, dangCho, ghiDK, baoHet, nutMa, doi, hoanTac, veHong, apDungSoMoi, mauCua,
+  el: $("nhanh"), esc, gio, tenMon, tenComp, khiNao, chiTiet, maChinh, chinh, nhomDK, daTich, chuDuPhong, hetChoLop, dangCho, duocCho, choTiep, vanHetLop, ghiDK, baoHet, nutMa, doi, hoanTac, veHong, apDungSoMoi, mauCua,
   get cd() { return cd; }, get kq() { return kq; }, get xem() { return xem; }, get LOP() { return LOP; }, get ky() { return ky; }, get DP() { return DP; }, get coSoMoi() { return soMoiCho; }, get lichSu() { return lichSu.length; },
   xongThat, layGio: () => { const t = kho.lay("mo:" + ky); return Number.isFinite(t) ? t : null; }, ghiGio: t => { t ? kho.ghi("mo:" + ky, t) : kho.xoa("mo:" + ky); veDem(); },
   khiDong: () => { ve(); if (soMoiCho) apDungSoMoi(); }

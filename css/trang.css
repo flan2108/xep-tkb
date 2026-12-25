@@ -93,7 +93,7 @@ body.nhanh #tin{position:fixed;z-index:30;margin:0;width:max-content;left:210px;
 .ma{font-weight:700;border:0;border-bottom:1px solid var(--vien);border-radius:0;padding:0 1px;min-height:0;letter-spacing:.01em}.ma:hover{border-color:var(--nhan);color:var(--nhan)}
 summary .ma{font-size:20px;letter-spacing:.02em;border-color:transparent}@media(pointer:coarse){.ma{min-height:30px}}
 .doi{border:0;padding:0 1px;min-height:0;text-decoration:underline;text-underline-offset:3px;font-size:14px;color:var(--ink)}
-#daXong h2,#dsCho h2{margin:26px 0 6px}#dsCho>small{display:block;margin-bottom:10px}#dsCho .the{border:1px dashed var(--vien)}#bNhap{width:100%;margin-top:18px}
+#daXong h2,#dsCho h2{margin:26px 0 6px}#dsCho>small{display:block;margin-bottom:10px}#dsCho .the{border:1px dashed var(--vien)}#dkXem h3{margin-top:18px}#bNhap{width:100%;margin-top:18px}
 .xong{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--ke)}.xong h3{font-weight:500}.xong p{font-size:14px;color:var(--mo)}.xong button:not(.ma){min-height:34px;padding:4px 11px;font-size:14px}
 
 /* ---- lịch tuần */

@@ -9,11 +9,19 @@ Dán link hoặc thả file TKB của kỳ, chọn môn, thầy cô và giờ mu
 | Phím ở màn hình đăng ký nhanh | Việc |
 |---|---|
 | Enter | Đã tích lớp này, chép mã tiếp theo |
-| X | Hết chỗ, chép mã lớp thay thế |
+| X | Hết chỗ, chép mã lớp thay thế. Lớp bạn đang chờ mà vẫn hết thì chờ tiếp và sang lớp sau |
 | S | Để sau |
 | C | Chép lại |
 | Z | Hoàn tác |
 | Esc | Về trang chính |
+
+## Lớp đã đăng ký và lớp đang chờ chỗ
+
+- **Đã đăng ký được:** bấm **Nhập lớp đã đăng ký** ở cuối cột Đăng ký rồi dán mã, hoặc dán nguyên bảng lớp chép từ trang của trường. Trang giữ các lớp đó trong mọi TKB dù đã đầy, môn nào còn thiếu thì tự thêm.
+- **Chờ người hủy, lớp nào của môn cũng được:** bấm **⋯** ở môn đó, tích **Xếp cả lớp đã hết chỗ**.
+- **Chờ đúng một lớp:** gõ mã ở mục **Ghim hoặc loại lớp**, bấm **Chờ chỗ**.
+
+Lớp đang chờ nằm riêng ở mục **Đang chờ chỗ**, kèm lớp thay thế nếu chờ không được. Khi số mới cho thấy lớp có chỗ lại, trang báo ngay trên đầu kèm nút chép mã. Số trên trang lấy từ file TKB nên có thể muộn hơn trang đăng ký của trường.
 
 ## Đặt lại và sắp màn hình
 
@@ -38,7 +46,7 @@ Không phải sửa gì trong mã nguồn khi sang kỳ mới, miễn là file v
 ## Dữ liệu nằm ở đâu
 
 - Trang chỉ gồm file tĩnh, không có máy chủ. File TKB được đọc và cất ngay trên trình duyệt của từng người.
-- Cài đặt môn học, link TKB, bộ môn đã lưu, lớp đã đăng ký, lớp hết chỗ cũng nằm trên máy của từng người. Muốn mang sang máy khác thì dùng nút **Chia sẻ**.
+- Cài đặt môn học, link TKB, bộ môn đã lưu, lớp đã đăng ký, lớp đang chờ, lớp hết chỗ cũng nằm trên máy của từng người. Muốn mang sang máy khác thì dùng nút **Chia sẻ**.
 - Repo này không chứa dữ liệu lớp học.
 
 ## Các file

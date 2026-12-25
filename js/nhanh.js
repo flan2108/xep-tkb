@@ -49,6 +49,12 @@ function dungNhanh(A) {
   });
   const hetCho = () => lam(async () => {
     const u = nay(); if (!u) return;
+    if (!A.dangCho(u) && A.duocCho(u)) {                       // full again: it goes back to the waiting ones
+      const sau = conLai().find(x => x !== u); if (sau) await chep(A.maChinh(sau));
+      hien = sau?.comp || null; await A.vanHetLop(A.maChinh(u));
+      if (!conLai().length && daTich().length) { buoc = "gui"; hong.clear(); }
+      return;
+    }
     const thay = A.DP.get(u.comp)?.[0];
     if (thay?.ma) await chep(thay.ma);                         // the backup was worked out beforehand
     hien = thay?.comp || u.comp;
@@ -94,11 +100,12 @@ function dungNhanh(A) {
   function bang() {
     if (!A.kq?.ok) return `<div class="khung"><div class="hong"></div><div class="phim">${nut("lui", "Hoàn tác", "Z")}</div></div>`;
     const l = conLai(), t = daTich(), u = nay();
+    const xau = t.filter(x => hong.has(x.comp)), doi = xau.filter(A.choTiep).length, chuXong = [xau.length > doi ? `tìm lớp thay cho ${xau.length - doi} lớp` : "", doi ? `chờ tiếp ${doi} lớp` : ""].filter(Boolean).join(", ");
     if (buoc === "gui" && t.length) return `<div class="khung gui">
       <h2>Giờ thì gửi đăng ký</h2>
       <ol><li>Sang trang của trường, xem đã tích đủ ${t.length} lớp chưa.</li><li>Bấm "Xác nhận đăng ký", gõ mã 6 số trong Google Authenticator.</li><li>Quay lại đây, lớp nào trường báo hết chỗ thì bấm vào lớp đó.</li></ol>
       <ul>${t.map(x => `<li><button data-kq="${esc(x.comp)}" aria-pressed="${hong.has(x.comp)}"><b>${esc(A.maChinh(x))}</b><span>${esc(A.tenComp(x.comp))}</span><em>${hong.has(x.comp) ? "Hết chỗ" : "Thành công"}</em></button></li>`).join("")}</ul>
-      <div class="phim">${nut("xong", hong.size ? `Xong, tìm lớp thay cho ${hong.size} lớp` : "Trường báo thành công hết", "Enter", "to")}${l.length ? nut("ve", "Tích thêm lớp khác", "Esc") : nut("lui", "Hoàn tác", "Z")}</div></div>`;
+      <div class="phim">${nut("xong", chuXong ? `Xong, ${chuXong}` : "Trường báo thành công hết", "Enter", "to")}${l.length ? nut("ve", "Tích thêm lớp khác", "Esc") : nut("lui", "Hoàn tác", "Z")}</div></div>`;
     if (!u) return `<div class="khung gui"><h2>Đã đăng ký đủ ${A.xem.ds.length} lớp</h2><p>Vào mục lớp đã đăng ký trên trang của trường kiểm tra lại một lần cho chắc.</p><div class="phim">${nut("dong", "Về trang chính", "Esc", "to")}${nut("lui", "Hoàn tác", "Z")}</div></div>`;
     const ma = A.maChinh(u);
     if (A.dangCho(u)) return `<div class="khung">
@@ -115,7 +122,7 @@ function dungNhanh(A) {
         <p>${esc(loai)}${u.phan !== "chinh" && cungMon ? ", tích lớp này trước lớp chính" : ""}. ${esc(A.chiTiet(u))}</p>
         <p class="nhat">Dán vào ô tìm mã lớp của trường, bấm Enter, rồi tích ô đầu dòng.</p>
         <p class="dp" data-dp="${esc(u.comp)}" data-gon="1">${A.chuDuPhong(u.comp, 1)}</p></div>
-      <div class="phim">${nut("tich", "Đã tích", "Enter", "to")}${nut("het", "Hết chỗ", "X")}${nut("chep", "Chép lại", "C")}${l.length > 1 ? nut("sau", "Để sau", "S") : ""}${nut("lui", "Hoàn tác", "Z")}</div></div>`;
+      <div class="phim">${nut("tich", "Đã tích", "Enter", "to")}${nut("het", A.duocCho(u) ? "Vẫn hết chỗ" : "Hết chỗ", "X")}${nut("chep", "Chép lại", "C")}${l.length > 1 ? nut("sau", "Để sau", "S") : ""}${nut("lui", "Hoàn tác", "Z")}</div></div>`;
   }
   function danhSach() {
     const u = buoc === "tich" && A.kq?.ok ? nay() : null, t = daTich().length;

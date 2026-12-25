@@ -1,7 +1,7 @@
 """Bấm thử mọi nút của trang trong Chrome thật: python3 trang.py [địa chỉ] (mặc định http://localhost:8123/).
 Cần: pip install playwright, và Google Chrome (đổi đường dẫn bằng biến CHROME nếu cần).
 Các phần chạy cùng lúc, mỗi phần một cửa sổ riêng. Chỉ chạy vài phần: PHAN="nhanh link" python3 trang.py"""
-import asyncio, base64, datetime, json, os, re, sys, tempfile, traceback
+import asyncio, base64, csv, datetime, io, json, os, re, sys, tempfile, traceback
 from playwright.async_api import async_playwright
 
 URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8123/"
@@ -144,6 +144,71 @@ async def link(t):
     a = await n.J("__hoi.length"); await n.J("delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange'))"); await h.wait_for_timeout(500); ok("mở lại trang thì hỏi ngay", await n.J("__hoi.length") > a); await h.context.close()
 
 
+# Classes already registered and classes the student waits for. The FRC link answers with `sheet(...)`, so the test decides how many seats each class has and when the numbers were taken
+DONG = list(csv.reader(open(F("frc.csv"), encoding="utf-8"))) if os.path.exists(F("frc.csv")) else [[]]
+
+
+def sheet(cho={}, luc="12/24/26 8:05"):
+    h, ra = DONG[0], io.StringIO(); dk, mx, tg = h.index("SLĐK"), h.index("SL_Max"), h.index("Tgian_Update"); w = csv.writer(ra, quoting=csv.QUOTE_ALL); w.writerow(h)
+    for r in DONG[1:]:
+        r = r[:]; r[tg] = luc
+        if r[2] in cho: r[dk] = str(int(r[mx]) - cho[r[2]])
+        w.writerow(r)
+    return ra.getvalue()
+
+
+async def cho_cho(t):
+    tra = {"s": sheet()}
+    async def google(r): await r.fulfill(status=200, content_type="text/csv; charset=utf-8", body=tra["s"], headers={"access-control-allow-origin": "*"})
+    g = await t.mo(chan=("https://docs.google.com/**", google)); ok, bam, J = t.ok, t.bam, t.J
+    async def so_moi(cho, gio, xong="document.querySelector('#tin').textContent.includes('Có số mới')"):
+        tra["s"] = sheet(cho, f"12/25/26 {gio}"); await J("document.querySelector('#tin').click()"); await J("TRANG.nguon.frc.luc = 0; document.dispatchEvent(new Event('visibilitychange'))"); await g.wait_for_function(xong); await g.wait_for_timeout(500)
+    cd = lambda k: J(f"TRANG.cd.{k}"); chua = lambda: J("[...document.querySelectorAll('#ds .lop')].map(x => x.dataset.comp)"); doi = lambda: J("[...document.querySelectorAll('#dsCho .lop')].map(x => x.dataset.comp || x.querySelector('.ma').textContent)")
+    await bam("#batdau [data-nap]"); await g.fill("#lFRC", LINK_FRC); await g.click("#fFRC button"); await g.wait_for_function("TRANG.DL"); await g.wait_for_timeout(400)
+
+    # paste the school's table: the courses are not added yet and every class is already full
+    L = {r[2]: r for r in DONG[1:]}; h = DONG[0]; i_loai, i_hp, i_kem, i_tt = h.index("Loại_lớp"), h.index("Mã_HP"), h.index("Mã_lớp_kèm"), h.index("Trạng_thái"); lay = lambda hp, loai: [m for m, r in L.items() if r[i_hp] == hp and r[i_loai] == loai and not r[i_tt].startswith("Hủy")]
+    A = lay("IT2030", "LT+BT")[0]; i_thu = h.index("Thứ"); khac = lambda m: L[m][i_thu] != L[A][i_thu]; lt, bt = next((x, y) for x in lay("SSH1141", "LT") for y in [[m for m, r in L.items() if r[i_kem] == x and m != x]] if khac(x) and khac(y[0])); D, E = lay("IT3190", "LT+BT")[0], lay("EM1170", "LT+BT"); day = {m: 0 for m in [A, D, bt[0], *E]}
+    await so_moi(day, "9:00", "Math.max(...TRANG.DL.lop.map(c => c[13])) > new Date(2026, 11, 25).getTime()"); ok("chưa có môn nào vẫn nhập được lớp đã đăng ký", await g.is_visible("#trong [data-nhapdk]")); await bam("#trong [data-nhapdk]")
+    await g.fill("#dkMa", f"STT\tMã HP\tTên HP\tMã lớp\tMã lớp kèm\tKỳ\tTrạng thái\n1\tIT2030\tTechnical Writing\t{A}\t{A}\t20262\tThành công\tHủy\n2\tSSH1141\tLịch sử Đảng\t{bt[0]}\t{lt}\t20262\tThành công\tHủy\n3\tIT3190\tHọc máy\t{D}\t{D}\t20262\tĐã chọn\tHủy\n4\tEM1170\tPháp luật\t{E[0]}\t{E[0]}\t20262\tYêu cầu hủy\tHủy\n5\tXX\t999999\tThành công")
+    x = await t.chu("#dkXem"); ok("dán bảng của trường: nhận đúng lớp đã đăng ký thành công", "Nhận ra 2 lớp" in x and A in x and bt[0] in x and "Giữ 2 lớp này" in await t.chu("#nSua"), x); ok("lớp mới chọn hoặc đang xin hủy thì bỏ qua và nói lý do", "mới chọn, chưa gửi đăng ký" in x and "đang yêu cầu hủy" in x and "999999" in x and "20262: 999999" in x, x)
+    await bam("#nSua [data-xong]", cho=900); ok("nhập xong: tự thêm môn, giữ lớp dù đã đầy", await cd("mon.map(m => m.ma).join()") == "IT2030,SSH1141" and (await t.lop("IT2030")) == {**(await t.lop("IT2030")), "ma": A, "xong": True} and (await t.lop("SSH1141"))["ma"] == bt[0] and not await chua() and "Đã đăng ký xong" in await t.chu("#dangky")); ok("lớp LT đi kèm cũng được giữ", lt in await cd("daDK"))
+    await bam("#bNhap"); await g.fill("#dkMa", lt); x = await t.chu("#dkXem"); ok("chỉ dán mã lớp LT: đòi mã BT nếu có nhiều lớp BT", ("dán thêm mã lớp BT hoặc TH" in x) == (len(bt) > 1), x); await bam("#dSua [data-dong]"); await bam("#bHoan"); ok("hoàn tác được cả lần nhập", await cd("mon.length") == 0 and not await cd("daDK.length"))
+
+    # the student's own set, two of its lecturers have a single class, both full
+    await t.dung_bo(); await t.du_phong() if await J("TRANG.kq.ok") else None; B = lay("IT3070", "LT+BT")[0]; ten = "Technical Writing and Presentation"; await so_moi({A: 0, B: 0}, "9:05"); ok("lớp phải học đã đầy hết thì chưa xếp được", not await J("TRANG.kq.ok")); await g.wait_for_function("document.querySelector('#dangTim').textContent === ''", timeout=40000); x = await t.chu("#hong"); ok("chỉ hai lối ra: xếp cả lớp đã đầy, nhập lớp đã đăng ký", f"Xếp cả lớp đã hết chỗ của {ten}, Nguyên lý hệ điều hành" in x and "Nhập lớp đã đăng ký" in x, x)
+    await g.click(f"#sua button:has-text('Xếp cả lớp đã hết chỗ của {ten}, ')"); await g.wait_for_function("TRANG.kq.ok"); await t.du_phong(); ok("xếp được, lớp đầy nằm riêng ở Đang chờ chỗ", sorted(await doi()) == ["IT2030", "IT3070"] and not {"IT2030", "IT3070"} & set(await chua()) and "đang chờ chỗ" in await t.chu("#dsCho")); ok("ô lịch của lớp đang chờ có ghi chờ chỗ", await J("[...document.querySelectorAll('.o.cho2')].map(x => x.dataset.o).sort().join()") == "IT2030,IT3070" and await J("[...document.querySelectorAll('.o.cho2')].every(x => x.textContent.includes('chờ chỗ'))"))
+    await bam("#bChep"); x = await t.ghi_nho(); ok("chép hết mã thì không kèm lớp đang chờ", A not in x and B not in x and len(x.split()) >= 9, x)
+    # giving up the wait lands exactly on the backup shown
+    dp = await J("TRANG.duPhong.get('IT2030')[0]"); await J("document.querySelector(`#dsCho [data-comp='IT2030']`).open = true"); await g.wait_for_timeout(100); x = await t.chu("#dsCho"); ok("lớp đang chờ có ghi lớp thay thế", f"Chờ không được thì lấy {dp['ma']}" in x, x)
+    await bam("#dsCho [data-comp='IT2030'] [data-viec=thoi]", cho=900); ok("thôi chờ thì ra đúng lớp thay thế đang ghi", (await t.lop(dp["comp"]))["ma"] == dp["ma"] and "Thôi chờ lớp " + A in await t.chu("#tin"), (dp, await t.lop("IT2030"))); await bam("#bHoan", cho=900); ok("hoàn tác thì chờ lại", (await t.lop("IT2030"))["ma"] == A)
+    # a seat comes back
+    await so_moi({A: 1, B: 0}, "9:35", "document.querySelector('#luuy .cocho')"); x = await t.chu("#luuy"); ok("có chỗ lại thì báo trên đầu trang", f"Lớp bạn chờ đang có chỗ: {A}" in x and "còn 1" in x and "09:35 ngày 25/12" in x, x); ok("lớp có chỗ lại sang danh sách đăng ký được", "IT2030" in await chua() and await doi() == ["IT3070"]); await bam("#luuy [data-chep]"); ok("bấm Chép mã thì chép đúng mã đó", await t.ghi_nho() == A)
+    await bam("#luuy .cocho button:has-text('Vẫn hết chỗ')", cho=700); ok("bấm Vẫn hết chỗ: hết báo, về lại Đang chờ chỗ", not await g.locator("#luuy .cocho").count() and "IT2030" in await doi() and (await t.lop("IT2030"))["ma"] == A); await g.reload(); await g.wait_for_function("window.TRANG?.kq?.ok"); ok("tải lại trang vẫn nhớ", "IT2030" in await doi() and not await g.locator("#luuy .cocho").count())
+    await so_moi({A: 1, B: 0}, "9:55", "document.querySelector('#luuy .cocho')"); ok("số mới hơn vẫn ghi còn chỗ thì báo lại", A in await t.chu("#luuy"))
+
+    # fast screen: waiting classes never hold up the others
+    await t.du_phong(); await bam("#bNhanh"); to = lambda: t.chu("#nhanh .so"); ok("đăng ký nhanh: lớp chờ vừa có chỗ lại đứng đầu", await to() == A and "Vẫn hết chỗ" in await t.chu("#nhanh .phim")); ok("lớp đang chờ nằm riêng ở cuối", (await t.chu("#nhanh aside")).split("Đang chờ chỗ")[1].count(B) == 1)
+    await g.keyboard.press("x"); await g.wait_for_timeout(900); ok("bấm X: chờ tiếp lớp đó, sang lớp sau, đã chép mã", await to() != A and await t.ghi_nho() == await to() and (await t.lop("IT2030"))["ma"] == A and A in (await t.chu("#nhanh aside")).split("Đang chờ chỗ")[1])
+    await so_moi({A: 0, B: 2}, "10:05", "document.querySelector('#nhanh .somoi')"); x = await t.chu("#nhanh .somoi"); ok("đang đăng ký nhanh: báo lớp chờ có chỗ, chưa đổi gì", f"Lớp bạn chờ có chỗ lại: {B}" in x and A not in x and B in (await t.chu("#nhanh aside")).split("Đang chờ chỗ")[1], x); await g.keyboard.press("n"); await g.wait_for_timeout(1200); ok("bấm N: lớp đó sang danh sách đăng ký được", B not in (await t.chu("#nhanh aside")).split("Đang chờ chỗ")[1])
+    n = await J("document.querySelectorAll('#nhanh aside h3.muccho ~ ol li li').length"); ok("còn một lớp đang chờ", n == 1, n)
+    for _ in range(20):
+        if await g.locator("#nhanh .gui h2").count(): break
+        await g.keyboard.press("Enter"); await g.wait_for_timeout(420)
+    ok("tích hết lớp còn chỗ thì sang bước gửi", "Giờ thì gửi đăng ký" in await t.chu("#nhanh main") and A not in await t.chu("#nhanh main ul")); await bam(f"#nhanh [data-kq='IT3070']"); ok("lớp đang chờ mà trường báo hết thì chờ tiếp", "chờ tiếp 1 lớp" in await t.chu("#nhanh .phim"), await t.chu("#nhanh .phim")); await g.keyboard.press("Enter"); await g.wait_for_timeout(1200)
+    ok("gửi xong chỉ còn các lớp đang chờ", await J("TRANG.xem.ds.filter(u => !u.xong).map(u => u.comp).sort().join()") == "IT2030,IT3070" and not await cd("hetCho.length") and "Các lớp còn chỗ xong rồi" in await t.chu("#nhanh main"), await t.chu("#nhanh main")); await g.keyboard.press("Escape"); await g.wait_for_timeout(300); ok("trang chính ghi chỉ còn lớp đang chờ", await t.chu("#hDK") == "Chỉ còn lớp đang chờ" and not await g.is_visible("#bChep"))
+    await so_moi({A: 3, B: 0}, "10:35", "document.querySelector('#luuy .cocho')"); await bam("#luuy .cocho button:has-text('Đã đăng ký')", cho=800); ok("đăng ký được lớp đang chờ: giữ lớp, hết báo", (await t.lop("IT2030"))["xong"] and not await g.locator("#luuy .cocho").count() and await doi() == ["IT3070"])
+
+    # one class by its code, also when another class of that course is already registered
+    await J("document.querySelector('#dGhim').open = true"); giu = (await t.lop("IT3040"))["ma"]; i_ghi = h.index("Ghi_chú"); X, C = (next(m for m in lay("IT3040", "LT+BT") if m != giu and L[m][h.index("Mã_QL")] == "CT CHUẨN" and ("Tài năng" in L[m][i_ghi]) == tn) for tn in (True, False))
+    await g.fill("#oMa", X); await bam("#fMa [value=cho]", cho=900); ok("chờ lớp đã bị lọc bỏ thì báo rõ là tạm bỏ qua", f"Lớp đang chờ {X}" in await t.chu("#luuy") and "bị phần Lọc lớp bỏ ra, nên tạm bỏ qua" in await t.chu("#luuy") and X not in await doi(), await t.chu("#luuy")); await bam("#luuy button:has-text('Thôi chờ')", cho=700)
+    await g.fill("#oMa", C); await bam("#fMa [value=cho]", cho=900); ok("chờ một lớp khi đã giữ lớp khác cùng môn: TKB không đổi", (await t.lop("IT3040"))["ma"] == giu and C in await doi() and f"Đang giữ lớp {giu}" in await t.chu("#dsCho"), await t.chu("#dsCho")); ok("có dấu ở mục Ghim hoặc loại lớp", f"Chờ {C}" in await t.chu("#dau") and "chờ 1 lớp" in await t.chu("#tGhim")); await bam(f"#dau button:has-text('Chờ {C}')", cho=700); ok("bấm vào dấu thì thôi chờ", not await cd("cho.length") and C not in await doi())
+    # course level tick box in the course dialog
+    await bam('[data-sua="IT3190"]'); await g.check("#nSua [name=cho]"); await bam("#nSua [data-xong]", cho=700); ok("ô Xếp cả lớp đã hết chỗ trong nút của môn", await cd("mon.find(m => m.ma === 'IT3190').cho.join()") == "chinh"); await bam('[data-sua="IT3190"]'); ok("mở lại thì ô vẫn tích", await g.is_checked("#nSua [name=cho]")); await g.uncheck("#nSua [name=cho]"); await bam("#nSua [data-xong]", cho=700); ok("bỏ tích thì chỉ xếp lớp còn chỗ", await cd("mon.find(m => m.ma === 'IT3190').cho.length") == 0)
+    # what others get to see
+    await bam("#bChia", "#bLinkBan"); l = await t.ghi_nho(); b = Trang("bạn"); q = await b.mo(l, chan=("https://docs.google.com/**", google)); await b.tha("frc.xlsx"); await q.wait_for_function("TRANG.cd.mon.length"); ok("link cho bạn bè không kèm lớp đã đăng ký và lớp đang chờ", await b.J("!TRANG.cd.daDK.length && !TRANG.cd.cho.length && !Object.keys(TRANG.cd.vanHet).length && TRANG.cd.mon.every(m => !m.cho.length)")); await q.context.close(); await bam("#dChia [data-dong]")
+
+
 async def tuy_chon(t):
     g = await t.mo(accept_downloads=True); ok, bam, J = t.ok, t.bam, t.J; await t.tha("frc.xlsx"); await t.dung_bo(); T = await t.tong()
     # bảng buổi nghỉ
@@ -165,7 +230,7 @@ async def tuy_chon(t):
     B = await J("TRANG.xem.ds.flatMap(u => u.lop[0].flatMap(m => TRANG.LOP[m].buoi.map(b => [m, b.d, b.s, b.e, b.tuan])))"); w = lambda s: [i for q in s.split(",") for i in range(int(q.split("-")[0]), int(q.split("-")[-1]) + 1)]; w0 = min(min(w(b[4])) for b in B); goc = D(2027, 1, 25)
     can = {(m, goc + datetime.timedelta(days=7 * (i - w0) + d - 2, minutes=s), goc + datetime.timedelta(days=7 * (i - w0) + d - 2, minutes=e)) for m, d, s, e, tu in B for i in w(tu)}; ok("file lịch đúng từng buổi", co == can and len(co) > 50, (len(co), len(can))); ok("file lịch đúng chuẩn dòng", all(len(x) <= 75 for x in tho.split(b"\r\n")) and tho.endswith(b"END:VCALENDAR\r\n"))
     # cài đặt lưu từ bản trước, chưa có các mục mới
-    cu = await J("(() => { const c = JSON.parse(JSON.stringify(TRANG.cd)); for (const k of ['banBe', 'daTich']) delete c[k]; c.daDK = TRANG.xem.ds[0].lop[0]; return c; })()"); await J("c => { localStorage.setItem('xep-tkb:cd:20262', JSON.stringify({ cd: c })); for (const k of ['bo', 'cot', 'nguon']) localStorage.removeItem('xep-tkb:' + k); }", cu); await g.goto("about:blank"); await g.goto(URL); await g.wait_for_function("window.TRANG?.kq?.ok"); ok("cài đặt của bản cũ vẫn mở được", await J("TRANG.cd.mon.length") == 11 and await J("TRANG.xem.ds.filter(u => u.xong).length") == 1)
+    cu = await J("(() => { const c = JSON.parse(JSON.stringify(TRANG.cd)); for (const k of ['banBe', 'daTich', 'cho', 'vanHet']) delete c[k]; for (const m of c.mon) delete m.cho; c.daDK = TRANG.xem.ds[0].lop[0]; return c; })()"); await J("c => { localStorage.setItem('xep-tkb:cd:20262', JSON.stringify({ cd: c })); for (const k of ['bo', 'cot', 'nguon']) localStorage.removeItem('xep-tkb:' + k); }", cu); await g.goto("about:blank"); await g.goto(URL); await g.wait_for_function("window.TRANG?.kq?.ok"); ok("cài đặt của bản cũ vẫn mở được", await J("TRANG.cd.mon.length") == 11 and await J("TRANG.xem.ds.filter(u => u.xong).length") == 1)
 
 
 async def sap_cot(t):
@@ -213,11 +278,11 @@ async def loai_file(t):
     await t.tha("truong-cu.xlsx"); ok("thả lại file cũ hơn thì giữ bản đang có", "cũ hơn bản đang có" in await t.chu("#tin"), await t.chu("#tin"))
     await t.tha("ky-sau.xlsx"); ok("file kỳ mới: tạo kỳ mới, giữ ưu tiên, chưa có môn", await J("TRANG.ky === '20271' && !TRANG.cd.mon.length && TRANG.cd.tieuChi.length === 8 && document.querySelectorAll('#sKy option').length === 2")); await f.fill("#oTim", "IT3040 IT3070 MI1131 PE2101"); await f.keyboard.press("Enter"); await f.wait_for_timeout(1200); ok("kỳ mới (tuần 2 đến 21) xếp được", await J("TRANG.kq.ok")); await f.select_option("#sKy", "20262"); await f.wait_for_timeout(600); ok("quay lại kỳ cũ vẫn còn môn", await J("TRANG.cd.mon.length") == 11)
     x = "<img src=x onerror=window.__xau=1>"; xau = os.path.join(tempfile.mkdtemp(), "xau.json")
-    json.dump({"xepTKB": 1, "ky": "20262", "cd": {"mon": [{"ma": "IT3040", "thay": [x], "uu": 1}], "nhom": [{"id": x, "ten": x, "chon": x}], "ban": [{"d": x, "s": 1, "e": 2}], "ghim": [x], "daTich": [x], "banBe": [{"ten": x, "ma": [x, "100001"]}, x], "tieuChi": [{"loai": "tranh", "tu": x, "den": 5, "id": x}, {"loai": "lien", "phut": x, "id": "z"}], "khung": {"IT3040 " + x: "x"}}, "file": [{"ky": "20262", "loai": "frc", "luc": 9e12, "mon": {"IT3040": [x, x]}, "lop": [["1" + x, "", "IT3040", "LT+BT", x, x, x, x, "CT CHUẨN", x, 1, 50, [[2, 405, 500, "25-30" + x, x]], 9e12]]}]}, open(xau, "w"))
+    json.dump({"xepTKB": 1, "ky": "20262", "cd": {"mon": [{"ma": "IT3040", "thay": [x], "uu": 1, "cho": [x, "chinh"]}], "cho": [x, "1" + x], "vanHet": {"100007": x, x: "1/1/1"}, "nhom": [{"id": x, "ten": x, "chon": x}], "ban": [{"d": x, "s": 1, "e": 2}], "ghim": [x], "daTich": [x], "banBe": [{"ten": x, "ma": [x, "100001"]}, x], "tieuChi": [{"loai": "tranh", "tu": x, "den": 5, "id": x}, {"loai": "lien", "phut": x, "id": "z"}], "khung": {"IT3040 " + x: "x"}}, "file": [{"ky": "20262", "loai": "frc", "luc": 9e12, "mon": {"IT3040": [x, x]}, "lop": [["1" + x, "", "IT3040", "LT+BT", x, x, x, x, "CT CHUẨN", x, 1, 50, [[2, 405, 500, "25-30" + x, x]], 9e12]]}]}, open(xau, "w"))
     q = await t.mo(); await t.tha(xau); await t.J("document.querySelectorAll('details').forEach(d => d.open = true)"); await q.click('[data-sua="IT3040"]'); await q.wait_for_timeout(500); await t.J("document.querySelectorAll('dialog').forEach(d => d.close())"); await t.J("document.querySelector('#bNhanh').click()"); await q.wait_for_timeout(500); ok("file người khác gửi có cài mã lạ thì không chạy", not await t.J("window.__xau || document.images.length"))
 
 
-PHAN = {"thaotac": (thao_tac, "Thao tác chính"), "nhanh": (nhanh, "Đăng ký nhanh và lớp dự phòng"), "link": (link, "Link tự cập nhật"), "sapcot": (sap_cot, "Đặt lại và sắp cột"), "tuychon": (tuy_chon, "Buổi nghỉ, bạn bè, bộ môn, lịch"), "file": (loai_file, "Các loại file")}
+PHAN = {"thaotac": (thao_tac, "Thao tác chính"), "nhanh": (nhanh, "Đăng ký nhanh và lớp dự phòng"), "link": (link, "Link tự cập nhật"), "cho": (cho_cho, "Lớp đã đăng ký và lớp chờ chỗ"), "sapcot": (sap_cot, "Đặt lại và sắp cột"), "tuychon": (tuy_chon, "Buổi nghỉ, bạn bè, bộ môn, lịch"), "file": (loai_file, "Các loại file")}
 
 
 async def main():
