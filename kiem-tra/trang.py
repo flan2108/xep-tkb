@@ -29,6 +29,8 @@ class Trang:
         if chan: await c.route(*chan)
         g = s.g = await c.new_page(); g.set_default_timeout(20000); s.J = g.evaluate
         g.on("pageerror", lambda e: loi_js.append(f"{s.ten}: {e}")); g.on("console", lambda m: loi_js.append(f"{s.ten}: {m.text}") if m.type == "error" and "ERR_FAILED" not in m.text else None)
+        # các cửa sổ dùng chung một bộ nhớ tạm, nên mỗi trang tự ghi lại mã nó vừa chép
+        await g.add_init_script("const ghi = navigator.clipboard?.writeText.bind(navigator.clipboard); if (ghi) navigator.clipboard.writeText = async t => { await ghi(t); window.__chep = t; };")
         if dau: await g.add_init_script(dau)
         await g.goto(url); await g.wait_for_function("window.TRANG"); await g.wait_for_timeout(300); return g
 
@@ -47,7 +49,7 @@ class Trang:
     async def lop(s, k): return await s.J("k => { const u = TRANG.xem.ds.find(u => u.comp === k); return u && { ma: u.lop[0].at(-1), chu: u.chu, xong: u.xong }; }", k)
     async def tong(s): return await s.J("TRANG.kq.ok ? TRANG.kq.tong : 0")
     async def mo_the(s, k): await s.J("k => { document.querySelector(`#ds [data-comp='${k}']`).open = true; }", k); await s.g.wait_for_timeout(60)
-    async def ghi_nho(s): return await s.J("navigator.clipboard.readText()")
+    async def ghi_nho(s): return await s.J("window.__chep")
     async def chu(s, c): return await s.g.inner_text(c)
 
 
