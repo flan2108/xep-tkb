@@ -4,7 +4,9 @@ Trang xếp thời khóa biểu cho sinh viên Đại học Bách khoa Hà Nội
 
 Dán link hoặc thả file TKB của kỳ, chọn môn, thầy cô và giờ muốn tránh. Trang xét mọi cách ghép lớp, giữ những TKB tốt nhất theo thứ tự ưu tiên bạn đặt, rồi xếp danh sách lớp cần đăng ký trước.
 
-Đến giờ đăng ký thì bấm **Bắt đầu đăng ký**: trang chép sẵn từng mã lớp, bạn dán vào trang của trường và tích. Lớp nào hết chỗ thì đã có lớp dự phòng tính từ trước. Trang không động gì tới trang đăng ký của trường.
+Trang đi theo ba bước **Chọn môn**, **Ưu tiên**, **Đăng ký** ở cột bên trái, lịch luôn nằm bên phải. Bấm vào một lớp trên lịch để xem mã, số chỗ và đổi lớp.
+
+Đến giờ đăng ký thì bấm **Bắt đầu đăng ký** ở bước 3: trang chép sẵn từng mã lớp, bạn dán vào trang của trường và tích. Lớp nào hết chỗ thì đã có lớp dự phòng tính từ trước. Trang không động gì tới trang đăng ký của trường.
 
 | Phím ở màn hình đăng ký nhanh | Việc |
 |---|---|
@@ -17,16 +19,16 @@ Dán link hoặc thả file TKB của kỳ, chọn môn, thầy cô và giờ mu
 
 ## Lớp đã đăng ký và lớp đang chờ chỗ
 
-- **Đã đăng ký được:** bấm **Nhập lớp đã đăng ký** ở cuối cột Đăng ký rồi dán mã, hoặc dán nguyên bảng lớp chép từ trang của trường. Trang giữ các lớp đó trong mọi TKB dù đã đầy, môn nào còn thiếu thì tự thêm.
+- **Đã đăng ký được:** bấm **Nhập lớp đã đăng ký** ở bước Chọn môn hoặc bước Đăng ký rồi dán mã, hoặc dán nguyên bảng lớp chép từ trang của trường. Trang giữ các lớp đó trong mọi TKB dù đã đầy, môn nào còn thiếu thì tự thêm.
 - **Chờ người hủy, lớp nào của môn cũng được:** bấm **⋯** ở môn đó, tích **Xếp cả lớp đã hết chỗ**.
-- **Chờ đúng một lớp:** gõ mã ở mục **Ghim hoặc loại lớp**, bấm **Chờ chỗ**.
+- **Chờ đúng một lớp:** sang bước Ưu tiên, mở **Ghim, loại hoặc chờ một lớp**, gõ mã rồi bấm **Chờ chỗ**.
 
 Lớp đang chờ nằm riêng ở mục **Đang chờ chỗ**, kèm lớp thay thế nếu chờ không được. Khi số mới cho thấy lớp có chỗ lại, trang báo ngay trên đầu kèm nút chép mã. Số trên trang lấy từ file TKB nên có thể muộn hơn trang đăng ký của trường.
 
 ## Đặt lại và sắp màn hình
 
-- Mục nào cũng có nút **Đặt lại** cạnh tên, đưa riêng mục đó về như lúc mới mở trang. Bấm nhầm thì bấm **Hoàn tác**.
-- Kéo vạch giữa hai cột để chỉnh độ rộng, bấm đúp vào vạch thì về như cũ. Nút **Ẩn** cất bớt một cột, bấm vào dải hẹp ở chỗ đó thì cột hiện lại. Trang nhớ cách sắp này trên máy bạn.
+- Mục nào đã chỉnh thì có nút **Đặt lại**, đưa riêng mục đó về như lúc mới mở trang. Bấm nhầm thì bấm **Hoàn tác**.
+- Kéo vạch giữa hai cột để chỉnh độ rộng, bấm đúp vào vạch thì về như cũ. Hai mũi tên trên vạch ẩn bớt một cột, bấm vào dải hẹp ở chỗ đó thì cột hiện lại. Trang nhớ cách sắp này trên máy bạn.
 
 ## Dùng cho kỳ mới
 
@@ -40,13 +42,13 @@ Không phải sửa gì trong mã nguồn khi sang kỳ mới, miễn là file v
 
 - **FRC (Google Sheets):** trang tự đọc, mười phút xem lại một lần.
 - **Trường (SharePoint):** phải đăng nhập tài khoản HUST mới xem được, nên cần cài tiện ích Chrome nhỏ trong `tien-ich/`. Trang có nút tải và chỉ cách cài. Tiện ích chỉ đọc đúng file trong link, và không có quyền gì trên trang đăng ký học phần. Trang hỏi mỗi phút một lần xem file có đổi không, có đổi mới tải về.
-- Trang chỉ hỏi khi đang hiện trên màn hình. Muốn hỏi ngay thì bấm **Cập nhật ngay**.
+- Trang chỉ hỏi khi đang hiện trên màn hình. Muốn hỏi ngay thì bấm vào dòng giờ sĩ số ở góc phải, rồi bấm **Cập nhật ngay**.
 - Không có link vẫn dùng được như cũ bằng cách thả file.
 
 ## Dữ liệu nằm ở đâu
 
 - Trang chỉ gồm file tĩnh, không có máy chủ. File TKB được đọc và cất ngay trên trình duyệt của từng người.
-- Cài đặt môn học, link TKB, bộ môn đã lưu, lớp đã đăng ký, lớp đang chờ, lớp hết chỗ cũng nằm trên máy của từng người. Muốn mang sang máy khác thì dùng nút **Chia sẻ**.
+- Cài đặt môn học, link TKB, bộ môn đã lưu, lớp đã đăng ký, lớp đang chờ, lớp hết chỗ cũng nằm trên máy của từng người. Muốn mang sang máy khác thì bấm **⋯** ở góc phải, chọn **Chia sẻ hoặc lưu ra file**.
 - Repo này không chứa dữ liệu lớp học.
 
 ## Các file

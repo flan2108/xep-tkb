@@ -7,10 +7,11 @@ Trang tĩnh xếp thời khóa biểu Đại học Bách khoa Hà Nội, chạy 
 - Dữ liệu lớp vào trang bằng link TKB người dùng tự dán (12/2026), hoặc thả file bằng tay. Link chỉ nằm trên máy người dùng: không ghi sẵn vào mã, không đưa vào link chia sẻ hay file lưu.
 - Hỏi link của trường mỗi phút một lần, link FRC mười phút một lần, chỉ khi trang đang hiện trên màn hình (`CACH_HOI` trong `js/app.js`).
 - File của trường lấy qua tiện ích Chrome trong `tien-ich/`, bằng tài khoản HUST đang đăng nhập trên Chrome của người dùng.
-- Giao diện "Kiểu B": nền tối, nhấn màu cam, lịch tuần và danh sách đăng ký nằm cạnh nhau trên một màn hình. Dùng trên máy tính là chính.
-- Mục nào cũng có nút "Đặt lại" (`DAT_LAI` trong `js/app.js`): đưa riêng mục đó về như lúc mới mở trang, luôn hoàn tác được. "Môn học" hỏi bỏ hết môn hay giữ môn và chỉ bỏ thầy cô với nhóm. "Thứ tự đăng ký" bỏ hết dấu đã tích, đã đăng ký và hết chỗ. Thêm mục mới thì thêm nút này.
-- Lớp đăng ký được rồi thì nhập ở nút "Nhập lớp đã đăng ký": dán mã, hoặc dán nguyên bảng của trường (`docMaDK` trong `js/du-lieu.js`). Lớp đầy mà đang chờ người hủy thì có hai cách: ô "Xếp cả lớp đã hết chỗ" trong nút ⋯ của môn (`mon.cho`), hoặc nút "Chờ chỗ" ở mục Ghim hoặc loại lớp (`cd.cho`).
-- Ba cột kéo được độ rộng và ẩn được từng cột (`COT` trong `js/app.js`), nhớ trên máy người dùng, không theo link hay file lưu. Màn hình hẹp hơn 1240px thì chia thành thẻ.
+- Giao diện: nền tối, nhấn màu cam. Cột trái đi theo ba bước Chọn môn, Ưu tiên, Đăng ký, mỗi lúc hiện một bước (`data-buoc` trên `body`), lịch tuần luôn nằm bên phải. Dùng trên máy tính là chính.
+- Người mới phải tự dùng được. Mỗi bước chỉ có một nút cam (`button.chinh`) là việc nên làm tiếp. Thứ ít dùng thì gấp lại, hoặc để trong nút ⋯ ở góc phải (xuất lịch, chia sẻ, dữ liệu, cách dùng). Bấm vào lớp trên lịch thì ra thẻ của lớp đó. Không xếp được lịch thì nói rõ từng môn vướng ở đâu, kèm nút gỡ. Thêm chức năng mới thì giữ các điều này.
+- Mục nào cũng có nút "Đặt lại" (`DAT_LAI` trong `js/app.js`), chỉ hiện khi mục đó khác lúc đầu: đưa riêng mục đó về như lúc mới mở trang, luôn hoàn tác được. "Môn học" hỏi bỏ hết môn hay giữ môn và chỉ bỏ thầy cô với nhóm. "Thứ tự đăng ký" bỏ hết dấu đã tích, đã đăng ký và hết chỗ. Thêm mục mới thì thêm nút này.
+- Lớp đăng ký được rồi thì nhập ở nút "Nhập lớp đã đăng ký": dán mã, hoặc dán nguyên bảng của trường (`docMaDK` trong `js/du-lieu.js`). Lớp đầy mà đang chờ người hủy thì có hai cách: ô "Xếp cả lớp đã hết chỗ" trong nút ⋯ của môn (`mon.cho`), hoặc nút "Chờ chỗ" ở mục "Ghim, loại hoặc chờ một lớp" (`cd.cho`).
+- Hai cột kéo được độ rộng và ẩn được từng cột (`COT` trong `js/app.js`), nhớ trên máy người dùng, không theo link hay file lưu. Màn hình hẹp hơn 1000px thì mỗi lúc một bước, lịch là bước thứ tư.
 - Không có bộ môn mẫu trong repo. Bộ môn lưu trên máy từng người.
 - Mục tiêu là đặt được lịch đúng ý: môn, nhóm tự chọn, thầy cô, giờ bận, thứ tự ưu tiên đều chỉnh được ngay trên trang.
 
@@ -56,6 +57,8 @@ Repo này công khai. Không đưa vào đây file TKB, sĩ số, link file nộ
 1. `bash kiem-tra/chay.sh` phải kết thúc bằng "TẤT CẢ ĐỀU ĐÚNG" (khoảng một phút rưỡi, tự tạo dữ liệu giả). Sửa một phần giao diện thì chạy riêng phần đó cho nhanh: `PHAN="nhanh link" python3 kiem-tra/trang.py`. Có file TKB thật thì đưa thêm: `bash kiem-tra/chay.sh frc.xlsx`. Sửa `js/giai.js` thì nhất định phải chạy.
 2. `python3 kiem-tra/doi-ban.py` để đổi số bản và gói lại tiện ích, nếu không trình duyệt có thể dùng lẫn file cũ với file mới. Sửa tiện ích thì tăng `version` trong `tien-ich/manifest.json`, và người dùng phải tải lại tiện ích.
 3. Commit, đẩy lên `main`, đợi trang đổi bản rồi chạy `python3 kiem-tra/trang.py https://flan2108.github.io/xep-tkb/`.
+
+Bấm gì thì cột trái đổi ngay, còn lịch cũ vẫn nằm trên màn hình tới khi tính xong (`tinh` trong `js/app.js`), nên trong lúc đó bấm vào lịch cũ vẫn phải chạy được. Đặt tên class mới thì tìm xem chỗ khác đã dùng tên đó chưa, `moi` và `hep` từng bị trùng làm hỏng giao diện.
 
 Đổi dạng cài đặt lưu trên máy người dùng thì sửa cả `sachCD` trong `js/app.js`: cài đặt cũ, link cũ và file lưu cũ vẫn phải mở được. Mọi thứ lấy từ file hay link phải qua `sachCD`, `sachFile` và `esc` trước khi hiện ra.
 
