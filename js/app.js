@@ -89,12 +89,16 @@ const canhBao = u => { const ds = u.lop[0].map(m => LOP[m]), n = ds.find(c => c.
 // ---------------------------------------------------------------- tính lại
 function doi(f, loi) { lichSu.push(JSON.stringify({ cd, xem: xem?.khoa })); if (lichSu.length > 80) lichSu.shift(); f(cd); return tinh(loi, true); }
 const luu = () => { if (ky) kho.ghi("cd:" + ky, { cd, xem: xem?.khoa }); };
-function moTaDoi(a, b) {
-  const A = new Map(a.map(u => [u.comp, u])), r = []; vuaDoi = new Set();
-  for (const u of b) { const x = A.get(u.comp); A.delete(u.comp); if (!x) r.push(`thêm ${tenComp(u.comp)} ${khiNao(u)}`); else if (x.chu !== u.chu) r.push(`${tenComp(u.comp)} sang ${khiNao(u)}`); else if (x.chinh !== maChinh(u)) r.push(`${tenComp(u.comp)} sang lớp ${maChinh(u)} cùng giờ`); else continue; vuaDoi.add(u.comp); }
-  for (const u of A.values()) r.push(`bỏ ${tenComp(u.comp)}`); return r;
+// What changed besides the thing the student just did. a: classes before, b: classes now, monCu: courses before.
+// Classes of a course that was just added or removed go without saying
+function moTaDoi(a, b, monCu) {
+  const A = new Map(a.map(u => [u.comp, u])), r = [], them = [], nhom = k => monCua(hpCua(k))?.nhom; vuaDoi = new Set();
+  for (const u of b) { const x = A.get(u.comp); A.delete(u.comp); if (!x) { if (monCu.has(u.hp)) them.push(u); } else if (x.chu !== u.chu) r.push(`${tenComp(u.comp)} sang ${khiNao(u)}`); else if (x.chinh !== maChinh(u)) r.push(`${tenComp(u.comp)} sang lớp ${maChinh(u)} cùng giờ`); else continue; vuaDoi.add(u.comp); }
+  const bo = [...A.keys()].filter(k => monCua(hpCua(k))), le = them.filter(u => { const i = nhom(u.comp) ? bo.findIndex(k => nhom(k) === nhom(u.comp)) : -1; if (i >= 0) r.push(`${tenComp(bo.splice(i, 1)[0])} sang ${tenComp(u.comp)} ${khiNao(u)}`); return i < 0; });      // an elective took the place of another one of its group
+  if (vuaDoi.size > 3 && vuaDoi.size > b.length / 2) vuaDoi = new Set();                  // when most of the timetable is new, marking every class says nothing
+  const n = r.length + le.length + bo.length; return n > 2 ? ` Đổi ${n} lớp.` : [r.length && `Đổi ${r.join("; ")}.`, le.length && `Thêm ${le.map(u => `${tenComp(u.comp)} ${khiNao(u)}`).join("; ")}.`, bo.length && `Bỏ ${bo.map(tenComp).join("; ")}.`].filter(Boolean).map(x => " " + x).join("");
 }
-let henCho = 0;
+let henCho = 0, monLan = new Set();                                                // monLan: the courses of the last timetable
 async function tinh(loi, lui) {
   try { $("theLop").hidePopover(); } catch {}
   const l = ++luot, cu = xem?.ds && { khoa: xem.khoa, ds: xem.ds.map(u => ({ comp: u.comp, chu: u.chu, chinh: u.chinh })) }, giu = cu?.khoa || xem?.khoa, cs0 = xem?.cs || null; thoPhu.dung(); thoDuPhong.dung(); DP = new Map();
@@ -105,7 +109,7 @@ async function tinh(loi, lui) {
   try { KY = chuanBi(LOP); } catch {} for (const u of r.pa) u.buoi = u.lop[0].flatMap(m => LOP[m].buoi); kq = r; kq.CS = lapChiSo(cd.tieuChi, KY?.tong || 1);
   dsTKB = r.tkb.map(x => ({ ds: x.i.map(i => r.pa[i]), nhom: x.nhom, ma: x.ma })); for (const x of dsTKB) x.khoa = khoaTKB(x.ds);
   csTruoc = null; vuaDoi = new Set(); let s = loi || "";
-  if (r.ok) { xem = dsTKB.find(x => x.khoa === giu) || dsTKB[0]; ganXem(); if (cu && loi) { const d = moTaDoi(cu.ds, xem.ds); csTruoc = cs0; if (d.length > 2) s += ` Đổi ${d.length} lớp.`; else if (d.length) s += ` Đổi ${d.join("; ")}.`; } }
+  if (r.ok) { xem = dsTKB.find(x => x.khoa === giu) || dsTKB[0]; ganXem(); if (cu && loi) { s += moTaDoi(cu.ds, xem.ds, monLan); csTruoc = cs0; } monLan = new Set(cd.mon.map(m => m.ma)); }
   tin(r.ok ? s : loi || "", lui); luu(); ve(); tinhDuPhong();
 }
 // Lớp dự phòng của từng lớp chưa đăng ký, tính ở nền ngay sau mỗi lần có TKB mới
@@ -245,7 +249,7 @@ function veO(b, y, rong) {
   const t = [...b.tuan].join("; "), phan = b.u.phan === "chinh" ? "" : b.u.phan, ten = tenMon(b.u.hp) + (phan ? ` (${phan})` : ""), cao = (b.e - b.s) * P - 4, hep = rong < 104, tenO = (b.u.xong ? "✓ " : "") + (hep ? tenNgan(b.u.hp) + (phan ? " " + phan : "") : ten), gv = LOP[b.ma[0].split(" ").at(-1)]?.gv || "", dong = Math.max(1, Math.floor((cao - 12) / (hep ? 16 : 18))), w = rong - (hep ? 21 : 28), co = hep ? 12 : 13, doiCho = dangCho(b.u), gioO = `${gio(b.s)}–${gio(b.e)}`;
   const dTen = Math.min(ngatDong(tenO.split(" "), " ", w, true, co).length, hep ? 2 : 3, Math.max(1, dong - 1)), con = dong - dTen, them = [...(doiCho ? ["chờ chỗ"] : []), ...ngatDong([ngatDong([gioO], "", w, false, co)[0] && butDo.measureText(gioO).width <= w ? gioO : gio(b.s), b.phong].filter(Boolean), ", ", w, false, co).map(x => x.replace(/,$/, ""))], phu = them.slice(0, con);
   for (const k of [hep || !gv ? [] : ngatDong(gv.split(" "), " ", w), t === TT ? [] : ngatDong(("tuần " + t).split(","), ", ", w, false, co)]) { const cho = con - phu.length; if (cho > 0 && k.length) phu.push(...(k.length <= cho ? k : [...k.slice(0, cho - 1), k.slice(cho - 1).join(" ")])); }      // what does not fit ends with an ellipsis, the card has it all
-  return `<button class="o${hep ? " hep" : ""}${b.u.xong ? " xong2" : doiCho ? " cho2" : ""}${vuaDoi.has(b.u.comp) ? " doi2" : ""}" data-o="${esc(b.u.comp)}" title="${esc(`${ten}${doiCho ? " (đang chờ chỗ)" : ""}, ${gioO}, ${b.phong}, tuần ${t}, mã ${b.ma.join(", ")}${gv ? `, GV ${gv}` : ""}`)}" style="--h:${mauCua(b.u.hp)};top:${y(b.s) + 2}px;height:${cao}px;left:calc(${b.k / b.n * 100}% + 3px);width:calc(${100 / b.n}% - 6px)"><b style="-webkit-line-clamp:${dTen}">${esc(tenO)}</b>${phu.map(x => `<span>${esc(x)}</span>`).join("")}</button>`;
+  return `<button class="o${hep ? " hep2" : ""}${b.u.xong ? " xong2" : doiCho ? " cho2" : ""}${vuaDoi.has(b.u.comp) ? " doi2" : ""}" data-o="${esc(b.u.comp)}" title="${esc(`${ten}${doiCho ? " (đang chờ chỗ)" : ""}, ${gioO}, ${b.phong}, tuần ${t}, mã ${b.ma.join(", ")}${gv ? `, GV ${gv}` : ""}`)}" style="--h:${mauCua(b.u.hp)};top:${y(b.s) + 2}px;height:${cao}px;left:calc(${b.k / b.n * 100}% + 3px);width:calc(${100 / b.n}% - 6px)"><b style="-webkit-line-clamp:${dTen}">${esc(tenO)}</b>${phu.map(x => `<span>${esc(x)}</span>`).join("")}</button>`;
 }
 function veLich() {
   const bl = []; for (const u of xem.ds) u.lop[0].forEach((m, i) => LOP[m].buoi.forEach(b => { const n = (u.lop[0].length > 1 ? (i ? LOP[m].loai + " " : "LT ") : "") + m, x = bl.find(q => q.u === u && q.d === b.d && q.s === b.s && q.e === b.e); if (x) { if (!x.ma.includes(n)) x.ma.push(n); x.tuan.add(b.tuan); } else bl.push({ u, d: b.d, s: b.s, e: b.e, ma: [n], phong: b.phong, tuan: new Set([b.tuan]) }); }));
@@ -316,7 +320,7 @@ function dongMon(m) {
 function veMon() {
   const chinhThuc = cd.mon.filter(m => !m.nhom); $("tMon").textContent = cd.mon.length ? `${cd.mon.length} môn. Chọn thầy cô ngay dưới tên môn, bấm ⋯ để chỉnh thêm.` : "Thêm từng môn, hoặc dán cả danh sách mã.";
   $("dsMon").innerHTML = `<ul>${chinhThuc.map(dongMon).join("")}</ul>` + cd.nhom.map(g => { const l = cd.mon.filter(m => m.nhom === g.id); return `<div class="nhom"><div class="ten"><p>${esc(g.ten)} <small>học ${Math.min(g.chon, l.length)} trong ${l.length} môn</small></p><button class="nho" data-nhom="${esc(g.id)}" aria-label="Sửa nhóm ${esc(g.ten)}">⋯</button></div><ul>${l.map(dongMon).join("")}</ul></div>`; }).join("");
-  for (const m of cd.mon) if (m.thay.length < 2 && !m.uu) $("gv-" + m.ma).value = m.thay[0] || ""; $("bNhom").hidden = cd.mon.length < 2; $("bBo").hidden = !cd.mon.length && !dsBo().length;
+  for (const m of cd.mon) if (m.thay.length < 2 && !m.uu) $("gv-" + m.ma).value = m.thay[0] || ""; $("bNhom").hidden = cd.mon.length < 2; { const n = dsBo().length; $("bBo").hidden = !cd.mon.length && !n; $("bBo").textContent = n ? "Bộ môn đã lưu" : "Lưu bộ môn này"; }
 }
 $("dsMon").addEventListener("change", e => { const h = e.target.dataset.gv, v = e.target.value; if (!h) return; if (v === "+" || v === "*") { veMon(); return moSuaMon(h); } doi(c => { const m = c.mon.find(x => x.ma === h); m.thay = v ? [v] : []; m.uu = 0; delete m.thayCu; delete c.khung[h]; c.ghim = c.ghim.filter(x => !LOP[x] || compCua(LOP[x]) !== h); }, v ? `${tenMon(h)}: chọn ${v}.` : `${tenMon(h)}: ai dạy cũng được.`); });
 $("dsMon").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.sua) moSuaMon(b.dataset.sua); if (b.dataset.nhom) moSuaNhom(b.dataset.nhom); });
@@ -353,7 +357,7 @@ function veGoi() {
   ul.innerHTML = goi.map((x, i) => `<li role="option" id="goi-${i}" data-i="${i}" aria-selected="${i === 0}"><b>${esc(x.ma)}</b><span>${esc(x.ten)}</span><small>${x.co ? "đã thêm" : x.sl ? `${so(x.sl)} lớp` : "CT khác"}</small></li>`).join("") || `<li class="khong">Không có môn nào như vậy trong file kỳ ${esc(ky)}.</li>`; $("oTim").setAttribute("aria-activedescendant", goi.length ? "goi-0" : "");
 }
 const themVao = (c, ma) => { let k = 0; const dung = c.mon.map(z => z.mau); while (dung.filter(z => z === k).length > Math.floor(c.mon.length / HUE.length)) k = (k + 1) % HUE.length; c.mon.push({ ma, nhom: null, thay: [], uu: 0, bo: [], cho: [], mau: k }); };
-function themMon(ds) { const m = ds.filter(x => DL.mon[x] && !monCua(x)); $("oTim").value = ""; veGoi(); if (!m.length) return tin(ds.length ? "Môn này đã có trong danh sách." : ""); doi(c => { for (const x of m) themVao(c, x); }, `Thêm ${m.map(tenMon).join(", ")}.`); }
+function themMon(ds) { const m = ds.filter(x => DL.mon[x] && !monCua(x)); $("oTim").value = ""; veGoi(); if (!m.length) return tin(ds.length ? "Môn này đã có trong danh sách." : ""); doi(c => { for (const x of m) themVao(c, x); }, m.length > 2 ? `Thêm ${m.length} môn.` : `Thêm ${m.map(tenMon).join(", ")}.`); }
 const chonGoi = i => { iGoi = (i + goi.length) % goi.length; [...$("goi").children].forEach((li, j) => li.setAttribute("aria-selected", j === iGoi)); $("goi").children[iGoi]?.scrollIntoView({ block: "nearest" }); $("oTim").setAttribute("aria-activedescendant", "goi-" + iGoi); };
 $("oTim").oninput = veGoi; $("oTim").onfocus = veGoi; $("oTim").onblur = () => setTimeout(() => { if (document.activeElement !== $("oTim")) { $("goi").hidden = true; $("oTim").setAttribute("aria-expanded", false); } }, 150);
 $("oTim").onkeydown = e => { if (e.key === "ArrowDown" && goi.length) { e.preventDefault(); chonGoi(iGoi + 1); } else if (e.key === "ArrowUp" && goi.length) { e.preventDefault(); chonGoi(iGoi - 1); } else if (e.key === "Enter") { e.preventDefault(); const nh = nhieuMa(e.target.value); if (nh) themMon(nh); else if (goi[iGoi]) themMon([goi[iGoi].ma]); } else if (e.key === "Escape") { e.target.value = ""; veGoi(); } };
@@ -550,7 +554,7 @@ async function apDungSoMoi() { soMoiCho = false; const cu = LOP; napDL(); if (!c
 for (const f of document.querySelectorAll(".fLink")) f.onsubmit = async e => {
   e.preventDefault(); const o = f.querySelector("input"), v = o.value.trim(), l = Object.keys(LA_LINK).find(x => LA_LINK[x](v)), n = nguon[l], nut = f.querySelector("button"); if (!n) return baoLoi(v ? "Link này không phải Google Sheets của FRC, cũng không phải file Excel trên SharePoint của trường. Mở TKB ra rồi chép nguyên địa chỉ trên trình duyệt." : "Dán link TKB vào ô trên đã.");
   baoLoi(DL ? "" : "Đang lấy TKB…"); nut.disabled = true; while (dangLay) await dangLay; if (v !== n.link) Object.assign(n, { link: v, luc: 0, dau: "", loi: "", ma: "", ky: "" }); luuNguon(); if (l === "truong") banTienIch = await NGUON.coTienIch(); veDuLieu();
-  const moi = await capNhat(true), coMoi = moi.some(m => !m.boQua); nut.disabled = false; o.value = ""; baoLoi(""); if (coMoi) $("dNap").close(); else if (n.loi) moNap(); await dungSoMoi(moi, true);
+  const moi = await capNhat(true), coMoi = moi.some(m => !m.boQua); nut.disabled = false; baoLoi(""); if (coMoi) $("dNap").close(); else if (n.loi && !DL && l === "frc") return baoLoi(`Chưa lấy được: ${n.loi}.`); else if (n.loi) moNap(); o.value = ""; await dungSoMoi(moi, true);
 };
 $("dsNguon").onclick = async e => { const l = e.target.dataset?.bolink; if (!l) return; while (dangLay) await dangLay; Object.assign(nguon[l], { link: "", luc: 0, dau: "", loi: "", ma: "", ky: "" }); luuNguon(); veDuLieu(); if (DL) veNguon(); tin(`Đã bỏ link ${TEN_NGUON[l]}. Dữ liệu đã lấy về vẫn dùng được.`); };
 $("bCapNhat").onclick = async () => { const moi = await capNhat(true); if (moi.some(m => !m.boQua)) { $("dNap").close(); await dungSoMoi(moi, true); } else if (!nguon.frc.loi && !nguon.truong.loi) tin("Chưa có số nào mới hơn."); };
@@ -635,7 +639,7 @@ const COT = { rong: 400, it: 340, lich: 520 }, cot = { an: "", w: 0 };          
 { const x = kho.lay("cot"), w = typeof x?.w === "number" ? x.w : x?.w?.tc; if (x?.an === "ben" || x?.an === "lich") cot.an = x.an; if (w >= COT.it && w < 4000) cot.w = w; }
 // Chưa xếp được lịch thì lời giải thích nằm ở cột lịch, nên lúc đó cột lịch luôn hiện
 const cotAn = () => !RONG.matches || (cot.an === "lich" && !kq?.ok) ? "" : cot.an;
-function xepCot() { const an = cotAn(), h = $("hai"); $("ben").hidden = an === "ben"; $("lich").hidden = an === "lich"; h.querySelector(".vach").hidden = !!an; for (const b of h.querySelectorAll(".dai")) b.hidden = b.dataset.hien !== an; h.style.setProperty("--w", (cot.w || COT.rong) + "px"); }
+function xepCot() { const an = cotAn(), h = $("hai"); $("ben").hidden = an === "ben"; $("lich").hidden = an === "lich"; h.querySelector(".vach").hidden = !!an; for (const b of h.querySelectorAll(".dai")) b.hidden = b.dataset.hien !== an; h.style.setProperty("--w", (cot.w || COT.rong) + "px"); document.body.style.setProperty("--trai", !DL || !RONG.matches || an === "lich" ? "0px" : an ? "42px" : $("ben").offsetWidth + "px"); }
 function datCot(an) { cot.an = an; kho.ghi("cot", cot); xepCot(); if (kq?.ok) veLich(); }
 $("hai").addEventListener("click", e => { const b = e.target.closest("[data-an],[data-hien]"); if (!b) return; const { an, hien } = b.dataset; datCot(an || ""); document.querySelector(an ? `[data-hien=${an}]` : `[data-an=${hien}]`).focus({ preventScroll: true }); });
 { const v = document.querySelector(".vach"); let keo = null, hen = 0;
