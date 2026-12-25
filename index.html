@@ -13,7 +13,7 @@
 <link rel="icon" href="icon/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="css/trang.css?v=81ebe7eae3">
+<link rel="stylesheet" href="css/trang.css?v=20052ddb54">
 </head>
 <body data-tab="tc">
 <header>
@@ -23,7 +23,6 @@
   <button id="nguon" title="Dữ liệu TKB đang dùng" hidden></button>
   <button id="bHoan" hidden disabled>Hoàn tác</button>
   <button id="bChia" hidden>Chia sẻ</button>
-  <button id="bMo" aria-expanded="false" aria-controls="tuychinh" hidden>Môn và ưu tiên</button>
   <button id="bNhanh" class="noi" hidden><span>Bắt đầu đăng ký</span><small id="demNho"></small></button>
 </header>
 
@@ -51,34 +50,36 @@
 
 <nav class="tab" aria-label="Phần của trang" hidden><button data-tab="tc">Môn và ưu tiên</button><button data-tab="dk">Đăng ký</button><button data-tab="li">Lịch tuần</button></nav>
 <main hidden>
+<button class="dai" data-hiencot="tc" aria-label="Mở lại cột Môn và ưu tiên" title="Mở lại cột này" hidden>Môn và ưu tiên</button>
 <section id="tuychinh" aria-label="Môn học và ưu tiên">
-  <details open id="dMon"><summary>Môn học <small id="tMon"></small></summary>
+  <div class="daucot"><h2>Môn và ưu tiên</h2><button data-ancot="tc" aria-label="Ẩn cột Môn và ưu tiên">Ẩn</button></div>
+  <details open id="dMon"><summary>Môn học <small id="tMon"></small><button class="datlai" data-datlai="mon" aria-label="Đặt lại Môn học">Đặt lại</button></summary>
     <div class="tim"><input id="oTim" role="combobox" aria-expanded="false" aria-controls="goi" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Thêm môn: gõ mã hoặc tên" aria-label="Thêm môn theo mã hoặc tên"><ul id="goi" role="listbox" hidden></ul></div>
     <div id="dsMon"></div>
     <div class="hangnut"><button id="bNhom">Tạo nhóm tự chọn</button><button id="bBo">Bộ môn đã lưu</button></div>
   </details>
-  <details open id="dUu"><summary>Thứ tự ưu tiên</summary><small>Tiêu chí ở trên luôn thắng tiêu chí ở dưới. Số là tổng cả kỳ, càng nhỏ càng tốt.</small>
+  <details open id="dUu"><summary>Thứ tự ưu tiên <button class="datlai" data-datlai="uu" aria-label="Đặt lại Thứ tự ưu tiên">Đặt lại</button></summary><small>Tiêu chí ở trên luôn thắng tiêu chí ở dưới. Số là tổng cả kỳ, càng nhỏ càng tốt.</small>
     <ol id="uutien"></ol>
-    <div class="hangnut"><button id="bThemTC">Thêm tiêu chí</button><button id="bGocTC">Về 8 tiêu chí gốc</button></div>
+    <div class="hangnut"><button id="bThemTC">Thêm tiêu chí</button></div>
   </details>
-  <details open id="dNghi"><summary>Buổi nghỉ và giờ bận <small id="tBan"></small></summary><small>Bấm vào ô để nghỉ hẳn buổi đó, không lớp nào được xếp vào.</small>
+  <details open id="dNghi"><summary>Buổi nghỉ và giờ bận <small id="tBan"></small><button class="datlai" data-datlai="ban" aria-label="Đặt lại Buổi nghỉ và giờ bận">Đặt lại</button></summary><small>Bấm vào ô để nghỉ hẳn buổi đó, không lớp nào được xếp vào.</small>
     <table id="bangNghi"></table>
     <p class="nhan">Bận giờ khác</p>
     <div class="thu" id="thuBan" role="group" aria-label="Thứ"></div>
     <div class="tugio"><label for="banTu">Từ</label><input id="banTu" class="gio" inputmode="numeric" maxlength="5" autocomplete="off" value="18:00"><label for="banDen">đến</label><input id="banDen" class="gio" inputmode="numeric" maxlength="5" autocomplete="off" value="22:00"><button id="bThemBan">Thêm</button></div>
     <div class="dau2" id="dsBan"></div>
   </details>
-  <details id="dBan"><summary>Học chung với bạn <small id="tBanBe"></small></summary><small>Trang ưu tiên xếp bạn vào cùng lớp với họ ở những môn hai người cùng học.</small>
+  <details id="dBan"><summary>Học chung với bạn <small id="tBanBe"></small><button class="datlai" data-datlai="banbe" aria-label="Đặt lại Học chung với bạn">Đặt lại</button></summary><small>Trang ưu tiên xếp bạn vào cùng lớp với họ ở những môn hai người cùng học.</small>
     <ul id="dsBanBe"></ul>
     <div class="hangnut"><button id="bThemBanBe">Thêm bạn</button></div>
   </details>
-  <details id="dLoc"><summary>Lọc lớp <small id="tLoc"></small></summary>
+  <details id="dLoc"><summary>Lọc lớp <small id="tLoc"></small><button class="datlai" data-datlai="loc" aria-label="Đặt lại Lọc lớp">Đặt lại</button></summary>
     <span class="nhan">Chương trình</span><div class="bat" id="locQL"></div>
     <div id="hKhoa"><span class="nhan">Lớp dành cho khóa</span><div class="bat" id="locKhoa"></div></div>
     <label class="tick"><input type="checkbox" id="boChuaMo">Bỏ lớp trường ghi chưa mở đăng ký</label>
     <label class="nhan" for="boGhi">Bỏ lớp có ghi chú chứa chữ</label><input id="boGhi" autocomplete="off" placeholder="Ví dụ: tài năng, Việt Nhật">
   </details>
-  <details id="dGhim"><summary>Ghim hoặc loại lớp <small id="tGhim"></small></summary><small>Lớp ghim thì TKB nào cũng phải có.</small>
+  <details id="dGhim"><summary>Ghim hoặc loại lớp <small id="tGhim"></small><button class="datlai" data-datlai="ghim" aria-label="Đặt lại Ghim hoặc loại lớp">Đặt lại</button></summary><small>Lớp ghim thì TKB nào cũng phải có.</small>
     <form id="fMa"><input id="oMa" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Mã lớp" aria-label="Mã lớp"><button value="ghim">Ghim</button><button value="loai">Loại</button></form>
     <div class="dau2" id="dau"></div>
   </details>
@@ -88,9 +89,12 @@
     <p><b>Cách tính:</b> trang xét mọi cách ghép lớp không trùng giờ theo từng tuần, rồi giữ tất cả TKB tốt nhất theo đúng thứ tự ưu tiên. TKB ngang nhau thì xếp từ dễ đến khó đăng ký: so môn còn ít chỗ nhất trước. Số chỗ của một môn cộng mọi lớp cùng giờ thay được cho nhau.</p>
     <p><b>Thứ tự đăng ký:</b> lớp còn 5 chỗ trở xuống lên đầu, sau đó tới lớp có vẻ đầy nhanh nhất. Tốc độ đầy là ước tính từ những lần sĩ số đã thay đổi, càng nhiều lần cập nhật càng sát.</p>
     <p>Lớp BT hoặc TH đi kèm lớp LT thì luôn được chọn thành cặp. Môn có thí nghiệm thì phải có thêm một lớp TN, bỏ được ở nút ⋯ của môn.</p>
+    <p class="rong"><b>Sắp màn hình:</b> kéo vạch giữa hai cột để chỉnh độ rộng, bấm đúp vào vạch thì về như cũ. Nút Ẩn cất bớt một cột, bấm vào dải hẹp ở chỗ đó thì cột hiện lại.</p>
   </details>
 </section>
+<div class="vach" data-vach="tc" role="separator" aria-orientation="vertical" aria-label="Độ rộng cột Môn và ưu tiên" title="Kéo để chỉnh độ rộng, bấm đúp để về như cũ" tabindex="0" hidden></div>
 
+<button class="dai" data-hiencot="li" aria-label="Mở lại cột Lịch tuần" title="Mở lại cột này" hidden>Lịch tuần</button>
 <section id="lich" aria-labelledby="hLi">
   <div id="luuy" aria-label="Lưu ý" hidden></div>
   <div id="hong" hidden></div>
@@ -99,6 +103,7 @@
     <h2 id="hLi">Lịch tuần</h2>
     <div class="chip" id="chip"></div>
     <div class="moi"><button id="bTruoc" aria-label="TKB trước">‹</button><select id="sTKB" aria-label="TKB đang xem"></select><button id="bSau" aria-label="TKB sau">›</button></div>
+    <button data-ancot="li" aria-label="Ẩn cột Lịch tuần">Ẩn</button>
     <p id="tongket"></p>
   </div>
   <div id="oLich" hidden>
@@ -106,12 +111,14 @@
     <div class="chanlich"><button id="bTo" aria-pressed="false">Tô giờ bận</button><button id="bXuat">Đưa sang Google Calendar</button><small id="goiY" hidden>Kéo trên lịch để đánh dấu giờ bận. Bấm vào ô đã tô để bỏ.</small></div>
   </div>
 </section>
+<div class="vach" data-vach="dk" role="separator" aria-orientation="vertical" aria-label="Độ rộng cột Đăng ký" title="Kéo để chỉnh độ rộng, bấm đúp để về như cũ" tabindex="0" hidden></div>
 
 <aside id="dangky" aria-labelledby="hDK" hidden>
-  <dl id="so4"></dl>
-  <div class="dau"><h2 id="hDK">Thứ tự đăng ký</h2><button id="bChep">Chép hết mã</button></div>
+  <div class="daucot"><dl id="so4"></dl><button data-ancot="dk" aria-label="Ẩn cột Đăng ký">Ẩn</button></div>
+  <div class="dau"><h2 id="hDK">Thứ tự đăng ký</h2><button class="datlai" data-datlai="dk" aria-label="Đặt lại Thứ tự đăng ký">Đặt lại</button><button id="bChep">Chép hết mã</button></div>
   <ol id="ds"></ol><div id="daXong"></div>
 </aside>
+<button class="dai" data-hiencot="dk" aria-label="Mở lại cột Đăng ký" title="Mở lại cột này" hidden>Đăng ký</button>
 </main>
 
 <div id="nhanh" role="dialog" aria-modal="true" aria-label="Đăng ký nhanh" hidden></div>
@@ -142,13 +149,13 @@
   </div></dialog>
 <dialog id="dSua" aria-labelledby="hSua"><div class="dau"><div><h2 id="hSua"></h2><small id="tSua"></small></div><button data-dong>Đóng</button></div><div class="trong" id="nSua"></div></dialog>
 
-<script src="js/du-lieu.js?v=81ebe7eae3"></script>
-<script src="js/giai.js?v=81ebe7eae3"></script>
-<script src="js/nhip.js?v=81ebe7eae3"></script>
-<script src="js/lich-ics.js?v=81ebe7eae3"></script>
-<script src="js/nguon.js?v=81ebe7eae3"></script>
-<script src="js/nhanh.js?v=81ebe7eae3"></script>
-<script src="js/app.js?v=81ebe7eae3"></script>
+<script src="js/du-lieu.js?v=20052ddb54"></script>
+<script src="js/giai.js?v=20052ddb54"></script>
+<script src="js/nhip.js?v=20052ddb54"></script>
+<script src="js/lich-ics.js?v=20052ddb54"></script>
+<script src="js/nguon.js?v=20052ddb54"></script>
+<script src="js/nhanh.js?v=20052ddb54"></script>
+<script src="js/app.js?v=20052ddb54"></script>
 <noscript>Trang này cần bật JavaScript.</noscript>
 </body>
 </html>

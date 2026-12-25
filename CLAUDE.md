@@ -8,6 +8,8 @@ Trang tĩnh xếp thời khóa biểu Đại học Bách khoa Hà Nội, chạy 
 - Hỏi link của trường mỗi phút một lần, link FRC mười phút một lần, chỉ khi trang đang hiện trên màn hình (`CACH_HOI` trong `js/app.js`).
 - File của trường lấy qua tiện ích Chrome trong `tien-ich/`, bằng tài khoản HUST đang đăng nhập trên Chrome của người dùng.
 - Giao diện "Kiểu B": nền tối, nhấn màu cam, lịch tuần và danh sách đăng ký nằm cạnh nhau trên một màn hình. Dùng trên máy tính là chính.
+- Mục nào cũng có nút "Đặt lại" (`DAT_LAI` trong `js/app.js`): đưa riêng mục đó về như lúc mới mở trang, luôn hoàn tác được. "Môn học" hỏi bỏ hết môn hay giữ môn và chỉ bỏ thầy cô với nhóm. "Thứ tự đăng ký" bỏ hết dấu đã tích, đã đăng ký và hết chỗ. Thêm mục mới thì thêm nút này.
+- Ba cột kéo được độ rộng và ẩn được từng cột (`COT` trong `js/app.js`), nhớ trên máy người dùng, không theo link hay file lưu. Màn hình hẹp hơn 1240px thì chia thành thẻ.
 - Không có bộ môn mẫu trong repo. Bộ môn lưu trên máy từng người.
 - Mục tiêu là đặt được lịch đúng ý: môn, nhóm tự chọn, thầy cô, giờ bận, thứ tự ưu tiên đều chỉnh được ngay trên trang.
 
@@ -23,7 +25,7 @@ Repo này công khai. Không đưa vào đây file TKB, sĩ số, link file nộ
 - 8 tiêu chí gốc: (1) số buổi vào học 06:45; (2) số ngày học T7, CN; (3) khung 17:00-19:00, số ngày rồi số phút; (4) khung 15:00-17:00, tương tự; (5) số ngày phải đi học; (6) số ngày có lớp tan đúng 11:45 và lớp vào đúng 12:30, hiểu theo nghĩa đen; (7) T2 và T6: số ngày học, số phút học, số phút chờ từ lúc tan tới 18:00; (8) số phút trống giữa hai lớp liền nhau trong cùng buổi sáng hoặc cùng buổi chiều.
 - Tiêu chí tự thêm, mặc định không có: "Chắc chỗ" (số lớp còn ít hơn ngưỡng, tính theo tổng chỗ của phương án); "Ít buổi đến trường" (sáng tính tới 12:00, sau đó là chiều); "Học chung với bạn" (số lớp không trùng lớp của bạn, trong những môn bạn đó cũng học); "Ít đổi tòa nhà" (số lần hai lớp liền nhau ở hai tòa khác nhau); "Không học liền quá N tiếng" (số ngày vượt, rồi tổng số phút vượt).
 - "Liền nhau" là cách nhau không quá 30 phút (`LIEN`). Tòa nhà là phần trước dấu gạch đầu tiên của tên phòng, "SVD1/2/3" là một chỗ. Phòng trống hoặc online thì không tính là đổi tòa.
-- Lớp dự phòng: giả sử lớp đang chọn hết chỗ, giữ nguyên các lớp đã tích và đã đăng ký rồi tính lại. Chuỗi dài tối đa 3 lớp. Hết lớp của thầy cô bắt buộc thì mới bỏ yêu cầu thầy cô của riêng môn đó và phải nói rõ. Bấm "Hết chỗ" phải ra đúng lớp dự phòng đang ghi.
+- Lớp dự phòng: giả sử lớp đang chọn hết chỗ, giữ nguyên các lớp đã tích và đã đăng ký rồi tính lại. Chuỗi dài tối đa 3 lớp. Hết lớp của thầy cô bắt buộc thì mới bỏ yêu cầu thầy cô của riêng môn đó và phải nói rõ. Bấm "Hết chỗ" phải ra đúng lớp dự phòng đang ghi. Người đã chọn trước đó nằm ở `thayCu`, bỏ dấu hết chỗ thì trả lại.
 - Bảng buổi nghỉ là giờ bận: sáng tới 12:00, chiều 12:00 đến 17:40, tối từ 17:50.
 - Thầy cô bắt buộc chỉ xét ở lớp chính, lớp TN chọn tự do. Người có lớp LT+BT thì không tính lớp LT của người đó.
 - Các TKB tốt ngang nhau gom theo khung giờ, xếp từ dễ đến khó đăng ký: so môn còn ít chỗ nhất trước. Danh sách đăng ký: lớp còn từ 5 chỗ trở xuống lên đầu, rồi tới lớp ước tính đầy sớm nhất, chưa đủ số liệu thì theo số chỗ còn. Các lớp cùng môn đứng cạnh nhau, TN trước lớp chính vì trang của trường bắt tích TN trước.

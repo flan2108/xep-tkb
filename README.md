@@ -15,6 +15,11 @@ Dán link hoặc thả file TKB của kỳ, chọn môn, thầy cô và giờ mu
 | Z | Hoàn tác |
 | Esc | Về trang chính |
 
+## Đặt lại và sắp màn hình
+
+- Mục nào cũng có nút **Đặt lại** cạnh tên, đưa riêng mục đó về như lúc mới mở trang. Bấm nhầm thì bấm **Hoàn tác**.
+- Kéo vạch giữa hai cột để chỉnh độ rộng, bấm đúp vào vạch thì về như cũ. Nút **Ẩn** cất bớt một cột, bấm vào dải hẹp ở chỗ đó thì cột hiện lại. Trang nhớ cách sắp này trên máy bạn.
+
 ## Dùng cho kỳ mới
 
 1. Mở trang, dán link TKB của kỳ mới hoặc thả file `.xlsx`: của trường, của FRC, hoặc cả hai. File FRC có thêm tên thầy cô.
