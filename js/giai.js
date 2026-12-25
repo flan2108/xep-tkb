@@ -25,6 +25,7 @@ const CHI_SO = {
   chung: [{ cong: 1, tang: 1 }],                                          // số lớp không học chung với bạn bè
   nha: [{ cong: 0, tang: 1 }],                                            // số lần đổi tòa nhà giữa hai lớp liền nhau
   lien: [{ cong: 0, tang: 1 }, { cong: 0, tang: 1 }],                     // học liền quá `phut` phút: số ngày, tổng số phút quá
+  somon: [{ cong: 0, tang: 1 }, { cong: 0, tang: 1 }],                    // number of courses on a day outside `it`-`nhieu` (0: no limit): days, then courses over or short. See `can` in lapChiSo for why `tang` holds
 };
 // Tiêu chí gắn thẳng với từng phương án, không phụ thuộc lịch: hàm trả về chi phí của một phương án
 const PHU = { thay: () => u => u.lech, cho: t => u => u.cho < t.nguong ? 1 : 0, chung: () => u => u.xa };
@@ -34,13 +35,16 @@ const thuBit = ds => (ds?.length ? ds : MOI_THU).reduce((b, d) => b | (1 << d), 
 
 function lapChiSo(tieuChi, tongTuan) {
   const tc = [], cs = []; let o = 0; const W = Math.max(1, tongTuan);
-  const tran = { som: [W * 56], nghi: [W * 7], tranh: [W * 7, W * 7 * 1440], itngay: [W * 7], trua: [W * 7], nhe: [W * 7, W * 7 * 1440, W * 7 * 1440], trong: [W * 7 * 1440], qua: [W * 7], thay: [63], buoi: [W * 14], cho: [63], chung: [1023], nha: [W * 70], lien: [W * 7, W * 7 * 1440] };
+  const tran = { som: [W * 56], nghi: [W * 7], tranh: [W * 7, W * 7 * 1440], itngay: [W * 7], trua: [W * 7], nhe: [W * 7, W * 7 * 1440, W * 7 * 1440], trong: [W * 7 * 1440], qua: [W * 7], thay: [63], buoi: [W * 14], cho: [63], chung: [1023], nha: [W * 70], lien: [W * 7, W * 7 * 1440], somon: [W * 7, W * 7 * 60] };
   for (const t of tieuChi) {
     if (!t.bat || !CHI_SO[t.loai]) continue;
     tc.push({ ...t, o, bit: thuBit(t.thu) });
     CHI_SO[t.loai].forEach((c, j) => cs.push({ ...c, id: t.id, j, max: tran[t.loai][j] })); o += CHI_SO[t.loai].length;
   }
-  return { tc, cs, K: cs.length, phu: tc.filter(t => PHU[t.loai]).map(t => [t.o, PHU[t.loai](t)]) };
+  // Being short of courses can still be cured by adding a class, being over cannot. So `somon` also writes its "over" half to two spare cells behind the K indices,
+  // and lower bounds read index i at can[i]. KD is the length of a cost vector with those cells.
+  const K = cs.length, can = cs.map((_, i) => i); let KD = K; for (const t of tc) if (t.loai === "somon") { t.can = KD; can[t.o] = KD++; can[t.o + 1] = KD++; }
+  return { tc, cs, K, KD, can, phu: tc.filter(t => PHU[t.loai]).map(t => [t.o, PHU[t.loai](t)]) };
 }
 
 // ---------------------------------------------------------------- tuần học
@@ -59,7 +63,7 @@ function chuanBi(LOP) {
   if (lop.size > 31) throw new Error("Các môn này có quá nhiều kiểu tuần học khác nhau để tính cùng lúc");
   const bit = new Map(), nang = []; let j = 0; for (const l of lop.values()) { for (const w of l) bit.set(w, 1 << j); nang.push(l.length); j++; }
   const mat = new Map(); for (const [t, l] of chuoi) mat.set(t, l.reduce((s, w) => s | bit.get(w), 0));
-  for (const c of Object.values(LOP)) for (const b of c.buoi) b.w = mat.get(b.tuan);
+  const mon = new Map(); for (const c of Object.values(LOP)) { if (!mon.has(c.hp)) mon.set(c.hp, mon.size); for (const b of c.buoi) { b.w = mat.get(b.tuan); b.mon = mon.get(c.hp); } }
   const bang = [0, 1, 2, 3].map(q => Uint16Array.from({ length: 256 }, (_, x) => { let s = 0; for (let k = 0; k < 8; k++) if (x >> k & 1) s += nang[q * 8 + k] || 0; return s; }));
   return { lop: LOP, tong: nang.reduce((a, b) => a + b, 0), nang: x => bang[0][x & 255] + bang[1][x >>> 8 & 255] + bang[2][x >>> 16 & 255] + bang[3][x >>> 24] };
 }
@@ -165,6 +169,7 @@ function chiPhiNgay(d, ds, KY, CS, out) {
         case "nha": { let c = 0; for (let i = 0; i < m; i++) for (let j = i + 1; j < m; j++) { const g = xs[j].s - xs[i].e; if (g >= 0 && g <= LIEN && xs[i].nha && xs[j].nha && xs[i].nha !== xs[j].nha) c++; } out[o] += n * c; break; }
         case "lien": { let qua = 0, a = 0; for (let i = 0; i < m; i++) if (i === m - 1 || xs[i + 1].s - xs[i].e > LIEN) { const l = xs[i].e - xs[a].s - t.phut; if (l > 0) qua += l; a = i + 1; } if (qua) { out[o] += n; out[o + 1] += n * qua; } break; }
         case "buoi": out[o] += n * ((tS >= 0) + (tC >= 0)); break;
+        case "somon": { let c = 0; for (let i = 0; i < m; i++) { let j = 0; while (xs[j].mon !== xs[i].mon) j++; if (j === i) c++; } const qua = t.nhieu && c > t.nhieu ? c - t.nhieu : 0, lech = qua || Math.max(0, t.it - c); if (lech) { out[o] += n; out[o + 1] += n * lech; } if (qua) { out[t.can] += n; out[t.can + 1] += n * qua; } break; }
       }
     }
   }
@@ -174,25 +179,34 @@ function chiPhiNgay(d, ds, KY, CS, out) {
 // dsComp: mỗi phần tử là các phương án của một môn, phải chọn đúng một. nen: các phương án đã cố định.
 // Cận dưới của một nhánh = chi phí các môn đã chọn + phần tăng ít nhất của các môn còn lại, chỉ tính chỉ số không bao giờ giảm.
 function nhanhCan(KY, CS, nen, dsComp, moc, toiNut, toiKQ, hanGio) {
-  const K = CS.K, phu = CS.phu, cong = CS.cs.map(c => c.cong), tang = CS.cs.map(c => c.tang), v = new Float64Array(K);
+  const { K, KD, can, phu } = CS, cong = CS.cs.map(c => c.cong), tang = CS.cs.map(c => c.tang), v = new Float64Array(KD);
   const so = (a, b) => { for (let i = 0; i < K; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
-  const ngay = Array.from({ length: 9 }, () => []), phi = Array.from({ length: 9 }, () => new Float64Array(K)), tong = new Float64Array(K), chon = [];
+  const ngay = Array.from({ length: 9 }, () => []), phi = Array.from({ length: 9 }, () => new Float64Array(KD)), tong = new Float64Array(KD), chon = [];
   let nut = 0, tot = moc, kq = [], dem = 0, het = false;
-  const them = u => { const cu = []; for (const d of u.ngay) { cu.push(phi[d]); for (const b of u.buoi) if (b.d === d) ngay[d].push(b); const x = new Float64Array(K); chiPhiNgay(d, ngay[d], KY, CS, x); for (let i = 0; i < K; i++) tong[i] += x[i] - phi[d][i]; phi[d] = x; } for (const [o, f] of phu) tong[o] += f(u); return cu; };
-  const bot = (u, cu) => { u.ngay.forEach((d, j) => { let n = 0; for (const b of u.buoi) if (b.d === d) n++; ngay[d].length -= n; for (let i = 0; i < K; i++) tong[i] += cu[j][i] - phi[d][i]; phi[d] = cu[j]; }); for (const [o, f] of phu) tong[o] -= f(u); };
+  const them = u => { const cu = []; for (const d of u.ngay) { cu.push(phi[d]); for (const b of u.buoi) if (b.d === d) ngay[d].push(b); const x = new Float64Array(KD); chiPhiNgay(d, ngay[d], KY, CS, x); for (let i = 0; i < KD; i++) tong[i] += x[i] - phi[d][i]; phi[d] = x; } for (const [o, f] of phu) tong[o] += f(u); return cu; };
+  const bot = (u, cu) => { u.ngay.forEach((d, j) => { let n = 0; for (const b of u.buoi) if (b.d === d) n++; ngay[d].length -= n; for (let i = 0; i < KD; i++) tong[i] += cu[j][i] - phi[d][i]; phi[d] = cu[j]; }); for (const [o, f] of phu) tong[o] -= f(u); };
   for (const u of nen) them(u);
   // phần riêng của từng phương án ở các chỉ số cộng được
   const R = new Map(); for (const l of dsComp) for (const u of l) if (!R.has(u)) { const r = new Float64Array(K); for (const d of u.ngay) { chiPhiNgay(d, u.buoi.filter(b => b.d === d), KY, CS, v); for (let i = 0; i < K; i++) if (cong[i]) r[i] += v[i]; } for (const [o, f] of phu) r[o] = f(u); R.set(u, r); }
-  const di = con => {
+  // How many (day, week) cells can still stop being short of courses, at most: a class not chosen yet cures at most the short cells it falls on, one per cell.
+  // Returns f(c, u): the cap on what the parts other than c can cure once u is chosen. Without it a set of many classes cannot be cut at all when this criterion comes first.
+  const itMon = CS.tc.filter(t => t.loai === "somon" && t.it > 1), tuanNgay = u => u.tn ??= u.buoi.reduce((r, b) => { r[b.d] |= b.w; return r; }, new Int32Array(9));
+  const conChua = (t, con) => {
+    const thieu = new Int32Array(9), trong = new Int32Array(9); for (let d = 2; d < 9; d++) { const m = new Map(), it = new Int32Array(t.it + 1); it[0] = -1; for (const b of ngay[d]) m.set(b.mon, (m.get(b.mon) || 0) | b.w); for (const w of m.values()) for (let j = t.it; j; j--) it[j] |= it[j - 1] & w; thieu[d] = it[1] & ~it[t.it]; trong[d] = ~it[1]; }
+    const nhat = [], phu = con.map((l, c) => { const r = new Int32Array(9); nhat[c] = 0; for (const u of l) { const w = tuanNgay(u); let s = 0; for (const d of u.ngay) { r[d] |= w[d]; s += KY.nang(w[d] & thieu[d]); } if (s > nhat[c]) nhat[c] = s; } return r; }), tong = nhat.reduce((a, b) => a + b, 0);
+    return (c, u) => { let s = tong - nhat[c]; const w = tuanNgay(u); for (const d of u.ngay) { const moi = w[d] & trong[d]; if (moi) for (let p = 0; p < phu.length; p++) if (p !== c) s += KY.nang(moi & phu[p][d]); } return s; };
+  };
+  const chua = new Float64Array(K), di = con => {
     if (++nut > toiNut || dem > toiKQ || ((nut & 63) === 0 && performance.now() > hanGio)) { het = true; return; }
     if (!con.length) { const c = tot ? so(tong, tot) : -1; if (c < 0) { tot = tong.slice(); kq = [chon.slice()]; dem = 1; } else if (c === 0) { dem++; if (kq.length < toiKQ) kq.push(chon.slice()); } return; }
     const minR = con.map(l => { let m = null; for (const u of l) { const r = R.get(u); if (!m || so(r, m) < 0) m = r; } return m; }), sR = new Float64Array(K); for (const m of minR) for (let i = 0; i < K; i++) sR[i] += m[i];
-    const giu = []; let chonC = -1, it = Infinity;
+    const giu = [], tinhChua = itMon.map(t => [t.o, conChua(t, con)]); let chonC = -1, it = Infinity;
     for (let c = 0; c < con.length; c++) {
       const l = [], m = minR[c];
       for (const u of con[c]) {
-        const r = R.get(u), x = new Float64Array(K); for (const d of u.ngay) { const N = ngay[d], n = N.length; for (const b of u.buoi) if (b.d === d) N.push(b); chiPhiNgay(d, N, KY, CS, v); N.length = n; const p = phi[d]; for (let i = 0; i < K; i++) x[i] += v[i] - p[i]; }
-        for (let i = 0; i < K; i++) x[i] = !tang[i] ? 0 : cong[i] ? tong[i] + r[i] + sR[i] - m[i] : tong[i] + x[i];
+        const r = R.get(u), x = new Float64Array(KD); for (const d of u.ngay) { const N = ngay[d], n = N.length; for (const b of u.buoi) if (b.d === d) N.push(b); chiPhiNgay(d, N, KY, CS, v); N.length = n; const p = phi[d]; for (let i = 0; i < KD; i++) x[i] += v[i] - p[i]; }
+        for (const [o, f] of tinhChua) chua[o] = chua[o + 1] = f(c, u);
+        for (let i = 0; i < K; i++) x[i] = !tang[i] ? 0 : cong[i] ? tong[i] + r[i] + sR[i] - m[i] : can[i] === i ? tong[i] + x[i] : Math.max(tong[can[i]] + x[can[i]], tong[i] + x[i] - chua[i]);
         if (!tot || so(x, tot) <= 0) l.push([u, x]);
       }
       if (!l.length) return; giu.push(l); if (l.length < it) { it = l.length; chonC = c; }
@@ -250,10 +264,10 @@ function giai(KY, cd, tuy = {}) {
   const heSo = Array.from({ length: O }, (_, j) => { const h = new Float64Array(K); let m = 1; for (let i = K - 1; i >= 0; i--) if (cho[i].o === j) { h[i] = m; m *= 2 ** cho[i].b; } return h; });
   const gop = v => { const r = new Array(O); for (let j = 0; j < O; j++) { let s = 0; const h = heSo[j]; for (let i = 0; i < K; i++) s += h[i] * v[i]; r[j] = s; } return r; };
   const soSanh = (a, b) => { for (let j = 0; j < O; j++) if (a[j] !== b[j]) return a[j] - b[j]; return 0; }, cong = (a, b) => { const r = new Array(O); for (let j = 0; j < O; j++) r[j] = a[j] + b[j]; return r; }, KHONG = new Array(O).fill(0);
-  const tang = CS.cs.map(c => c.tang), vec = new Float64Array(K), vecT = new Float64Array(K);
+  const tang = CS.cs.map(c => c.tang), vec = new Float64Array(CS.KD), vecT = new Float64Array(K);
 
   // chi phí riêng của từng phương án, chỉ tính các chỉ số không bao giờ giảm khi thêm lớp
-  const rieng = u => { if (u.rieng) return u.rieng; const r = new Float64Array(K); for (const d of u.ngay) { chiPhiNgay(d, u.buoi.filter(b => b.d === d), KY, CS, vec); for (let i = 0; i < K; i++) r[i] += vec[i]; } for (let i = 0; i < K; i++) if (!tang[i]) r[i] = 0; for (const [o, f] of phu) r[o] += f(u); return u.rieng = r; };
+  const rieng = u => { if (u.rieng) return u.rieng; const r = new Float64Array(K); for (const d of u.ngay) { chiPhiNgay(d, u.buoi.filter(b => b.d === d), KY, CS, vec); for (let i = 0; i < K; i++) r[i] += vec[CS.can[i]]; } for (let i = 0; i < K; i++) if (!tang[i]) r[i] = 0; for (const [o, f] of phu) r[o] += f(u); return u.rieng = r; };
   // bỏ phương án chắc chắn không nằm trong TKB nào tốt bằng `tran`
   const locTheo = tran => {
     const tatCa = [...danh.entries()].filter(([k]) => bat.has(k)).map(([, l]) => l).concat([...coDinh.values()].map(u => [u])), minC = tatCa.map(l => { const r = new Float64Array(K).fill(Infinity); for (const u of l) { const v = rieng(u); for (let i = 0; i < K; i++) if (v[i] < r[i]) r[i] = v[i]; } return r; });
@@ -265,11 +279,12 @@ function giai(KY, cd, tuy = {}) {
 
   // ---- giải chính xác trên một danh sách phương án cho trước; tran = chi phí đã biết là đạt được (để cắt nhánh)
   const giaiChinh = (dsPA, tran, chiTim) => {
-    const comps = [...dsPA.keys()], n = comps.length; if (n > 20) throw new QuaLon(); const bit = Object.fromEntries(comps.map((c, i) => [c, 1 << i])), mBat = comps.reduce((s, c) => s | (bat.has(c) ? bit[c] : 0), 0);
-    const TC = nhomTC.map(g => ({ chon: g.chon, mon: g.mon.map(l => l.reduce((s, c) => s | (bit[c] || 0), 0)).filter(Boolean) }));
+    const hut = new Set(nhomTC.flatMap(g => g.mon).filter(l => l.some(k => !dsPA.get(k)?.length)).flat());      // a course of a choice group with no option left for one of its parts cannot be taken at all
+    const comps = [...dsPA.keys()].filter(k => !hut.has(k)), n = comps.length; if (n > 20) throw new QuaLon(); const bit = Object.fromEntries(comps.map((c, i) => [c, 1 << i])), mBat = comps.reduce((s, c) => s | (bat.has(c) ? bit[c] : 0), 0);
+    const TC = nhomTC.map(g => ({ chon: g.chon, mon: g.mon.filter(l => !hut.has(l[0])).map(l => l.reduce((s, c) => s | bit[c], 0)) }));
     const vua = m => { for (const g of TC) { let c = 0; for (const x of g.mon) if (m & x) c++; if (c > g.chon) return false; } return true; };
     const xongM = m => { if ((m & mBat) !== mBat) return false; for (const g of TC) { let c = 0; for (const x of g.mon) { if ((m & x) === x) c++; else if (m & x) return false; } if (c !== g.chon) return false; } return true; };
-    const U = [...dsPA.values()].flat(); U.forEach((u, i) => { u.i = i; }); const nen = [...coDinh.values()], NGAY = MOI_THU.filter(d => U.some(u => u.ngay.includes(d)) || nen.some(u => u.ngay.includes(d)));
+    const U = comps.flatMap(k => dsPA.get(k)); U.forEach((u, i) => { u.i = i; }); const nen = [...coDinh.values()], NGAY = MOI_THU.filter(d => U.some(u => u.ngay.includes(d)) || nen.some(u => u.ngay.includes(d)));
     let dem2 = 0; const lech = new Float64Array(K), themLech = (u, dau) => { for (const [o, f] of phu) lech[o] += dau * f(u); };   // chi phí gắn với phương án tính vào ngày đầu tiên của nó
     // bảng từng ngày: (tập môn học hôm đó, các phương án nhiều ngày có mặt) -> chi phí nhỏ nhất và mọi cách đạt được
     const bang = NGAY.map(d => {
@@ -277,9 +292,9 @@ function giai(KY, cd, tuy = {}) {
       const di = (k, mask) => {
         if (++dem2 > gioiHan) throw new QuaLon();
         chiPhiNgay(d, buoi, KY, CS, vec); for (const [o] of phu) vec[o] = lech[o];
-        if (tran) { for (let i = 0; i < K; i++) vecT[i] = tang[i] ? vec[i] : 0; if (soSanh(gop(vecT), tran) > 0) return; }
-        const g = gop(vec), l = dai.length ? dai.slice().sort((a, b) => a - b) : null, key = l ? mask + "|" + l.join() : mask, x = M.get(key), kq = chon.slice();
-        if (!x) M.set(key, { mask, dai: l || [], g, ds: [kq] }); else { const c = soSanh(g, x.g); if (c < 0) { x.g = g; x.ds = [kq]; } else if (c === 0) x.ds.push(kq); }
+        if (tran) { for (let i = 0; i < K; i++) vecT[i] = tang[i] ? vec[CS.can[i]] : 0; if (soSanh(gop(vecT), tran) > 0) return; }
+        const g = gop(vec); if (!tran || soSanh(g, tran) <= 0) { const l = dai.length ? dai.slice().sort((a, b) => a - b) : null, key = l ? mask + "|" + l.join() : mask, x = M.get(key), kq = chon.slice();
+        if (!x) M.set(key, { mask, dai: l || [], g, ds: [kq] }); else { const c = soSanh(g, x.g); if (c < 0) { x.g = g; x.ds = [kq]; } else if (c === 0) x.ds.push(kq); } }
         for (let q = k; q < n; q++) {
           const m2 = mask | 1 << q; if (part[q].length && !vua(m2)) continue;
           for (const p of part[q]) { if (trungDS(p.b, buoi)) continue; chon.push(p.u.i); buoi.push(...p.b); if (p.u.dai) dai.push(p.u.i); if (p.dau) themLech(p.u, 1); di(q + 1, m2); if (p.dau) themLech(p.u, -1); if (p.u.dai) dai.pop(); buoi.length -= p.b.length; chon.pop(); }
@@ -332,11 +347,13 @@ function giai(KY, cd, tuy = {}) {
     if (g.chon === 1 && g.mon.every(m => m.length === 1)) return ds.map(x => [...x, g.mon.flat()]);                 // chọn 1 môn: gộp lớp của mọi môn trong nhóm làm một
     const r = [], di = (i, c) => { if (c.length === g.chon) { r.push(c.flat().map(k => [k])); return; } for (let j = i; j < g.mon.length; j++) di(j + 1, [...c, g.mon[j]]); }; di(0, []); return ds.flatMap(x => r.map(y => [...x, ...y]));
   }, [[...bat].filter(k => !coDinh.has(k)).map(k => [k])]);
+  // The option lists of one way to choose courses. A required part can get fixed after `cachChon` was made (theoNgay calls lanTruyen): it is in nen() by then, so leave it out instead of seeing an empty list
+  const dsCua = (c, M) => c.filter(l => !l.some(k => coDinh.has(k))).map(l => l.flatMap(k => M.get(k) || []));
   let mocV = null, moc = null, ketThuc = null;                             // chi phí nhỏ nhất đã gặp: dạng từng chỉ số, và dạng gộp
   const nhanhCanMoi = han => {                                              // trả về true nếu đã xét hết, khi đó ketThuc là kết quả
     let kq = [], dem = 0, het = false; han += performance.now();
     for (const c of cachChon) {
-      const ds = c.map(l => l.flatMap(k => danh.get(k) || [])); if (ds.some(l => !l.length)) continue; const r = nhanhCan(KY, CSG, nen(), ds, mocV, tuy.nut ?? Infinity, toiDa, han);
+      const ds = dsCua(c, danh); if (ds.some(l => !l.length)) continue; const r = nhanhCan(KY, CSG, nen(), ds, mocV, tuy.nut ?? Infinity, toiDa, han);
       if (r.kq.length) { if (r.tot !== mocV) { mocV = r.tot; kq = []; dem = 0; } dem += r.dem; for (const x of r.kq) if (kq.length < toiDa) kq.push(x); } if (r.het || dem > toiDa) { het = true; break; }
     }
     if (mocV) moc = gop(mocV); ketThuc = kq.length ? { ...kq0, ok: true, chac: !het, tong: dem, tkb: kq.map(xongTKB) } : { ...kq0, ok: false, thieu: [], trung: true }; return !het;
@@ -345,7 +362,7 @@ function giai(KY, cd, tuy = {}) {
   // V là chi phí tốt nhất. Dò mức chỗ cao nhất mà vẫn ghép được một TKB tốt bằng V, trả về các phương án còn từ mức đó trở lên.
   const deDangKy = V => {
     const muc = [...new Set([...danh.values()].flat().map(u => u.cho))].sort((a, b) => a - b), loc = m => new Map([...danh].map(([k, l]) => [k, l.filter(u => u.cho >= m)]).filter(([k, l]) => l.length || bat.has(k))); let a = 0, b = muc.length - 1;
-    const duoc = M => cachChon.length <= 400 ? cachChon.some(c => { const ds = c.map(l => l.flatMap(k => M.get(k) || [])); return ds.every(l => l.length) && nhanhCan(KY, CSG, nen(), ds, V, Infinity, 0, performance.now() + 500).dem > 0; }) : [...M.values()].every(l => l.length) && !!giaiChinh(M, moc, true).tot;
+    const duoc = M => cachChon.length <= 400 ? cachChon.some(c => { const ds = dsCua(c, M); return ds.every(l => l.length) && nhanhCan(KY, CSG, nen(), ds, V, Infinity, 0, performance.now() + 500).dem > 0; }) : [...M.values()].every(l => l.length) && !!giaiChinh(M, moc, true).tot;
     while (a < b) { const c = (a + b + 1) >> 1; if (duoc(loc(muc[c]))) a = c; else b = c - 1; } return a ? loc(muc[a]) : null;
   };
   // ---- cách b: quy hoạch động theo ngày. B1: chưa có mốc thì giải thử trên vài phương án tốt nhất của mỗi môn; B2: dùng mốc loại bớt; B3: giải chính xác phần còn lại
@@ -361,13 +378,14 @@ function giai(KY, cd, tuy = {}) {
     } catch (e) { if (!(e instanceof QuaLon)) throw e; return false; }
   };
   // ---- mỗi cách mạnh ở một kiểu bộ môn, nên thử luân phiên với giới hạn tăng dần
-  const NC = tuy.nut !== 0 && cachChon.length <= 400, [m1, m2, m3] = tuy.ms || [200, 2000, 6000];
+  const NC = tuy.nut !== 0 && cachChon.length <= 400, yeu = CS.tc[0]?.loai === "trong" || (CS.tc[0]?.loai === "somon" && CS.tc[0].it > 1), [m1, m2, m3] = tuy.ms || [200, yeu ? 300 : 2000, 6000],      // yeu: the first criterion can get better again when a class is added, branch and bound cuts little there
+    [n1, n2] = tuy.nho || [[3e5, 6e4], [1.2e6, 6e5]];
   if (NC && nhanhCanMoi(m1)) return ketThuc;
   if (NC && ketThuc.ok && ketThuc.tong > toiDa && mocV.every(x => !x)) {     // mọi chỉ số đều bằng 0 thì chắc chắn không còn gì tốt hơn, khỏi đếm hết
-    const M = deDangKy(mocV) || danh, kq = []; for (const c of cachChon) { const ds = c.map(l => l.flatMap(k => M.get(k) || [])); if (ds.every(l => l.length) && kq.length < toiDa) kq.push(...nhanhCan(KY, CSG, nen(), ds, mocV, Infinity, toiDa - kq.length, performance.now() + 1000).kq); }
+    const M = deDangKy(mocV) || danh, kq = []; for (const c of cachChon) { const ds = dsCua(c, M); if (ds.every(l => l.length) && kq.length < toiDa) kq.push(...nhanhCan(KY, CSG, nen(), ds, mocV, Infinity, toiDa - kq.length, performance.now() + 1000).kq); }
     return { ...kq0, ok: true, chac: true, nhieu: true, tong: ketThuc.tong, tkb: kq.map(xongTKB) };
   }
-  if (theoNgay(3e5, 6e4) || (NC && nhanhCanMoi(m2)) || theoNgay(1.2e6, 6e5) || (NC && nhanhCanMoi(m3))) return ketThuc;
+  if (theoNgay(...n1) || (NC && nhanhCanMoi(m2)) || theoNgay(...n2) || (NC && nhanhCanMoi(m3))) return ketThuc;
   if (ketThuc?.ok) return ketThuc;                                          // TKB tốt nhất tìm được, chưa chắc là tốt nhất
   for (let s = 24; s >= 3; s >>= 1) { try { const r = giaiChinh(rut(s), moc, false); if (r.tot) return { ...kq0, ok: true, chac: false, ...r }; } catch (e) { if (!(e instanceof QuaLon)) throw e; } }
   return { ...kq0, ok: false, thieu: [], trung: true, quaLon: true };
@@ -375,7 +393,7 @@ function giai(KY, cd, tuy = {}) {
 
 // ---------------------------------------------------------------- chỉ số của một TKB, tính lại từ các buổi học (không dùng bảng của bộ giải)
 function chiSo(KY, CS, ds) {
-  const t = new Array(CS.K).fill(0), v = new Float64Array(CS.K);
+  const t = new Array(CS.K).fill(0), v = new Float64Array(CS.KD);
   for (const d of MOI_THU) { const b = ds.flatMap(u => u.buoi).filter(x => x.d === d); if (!b.length) continue; chiPhiNgay(d, b, KY, CS, v); for (let i = 0; i < CS.K; i++) t[i] += v[i]; }
   for (const [o, f] of CS.phu) t[o] = ds.reduce((s, u) => s + f(u), 0); return t;
 }

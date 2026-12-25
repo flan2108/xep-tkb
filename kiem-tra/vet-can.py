@@ -32,7 +32,7 @@ for o in D:
     c = L.setdefault(o["Mã_lớp"], dict(ma=o["Mã_lớp"], kem=o["Mã_lớp_kèm"], hp=o["Mã_HP"], loai=("Đ" + o["Loại_lớp"][1:] if o["Loại_lớp"].startswith("DA") else o["Loại_lớp"]), ghi=o["Ghi_chú"], tt=re.sub("^Hu[ỷy] ", "Hủy ", o["Trạng_thái"]), khoa=[k.strip() for k in o["Khóa"].split(",") if k.strip()], ql=o["Mã_QL"], gv=[g.strip() for g in o["Giảng_viên"].split(",") if g.strip()], con=int(o["SL_Max"] or 0) - int(o["SLĐK"] or 0), b=[]))
     if o["Thời_gian"] and o["Thứ"]:
         a, b = o["Thời_gian"].split("-"); x = (int(o["Thứ"]), ph(a), ph(b), tuan(o["Tuần"]))
-        if x not in [y[:4] for y in c["b"]]: c["b"].append(x + (toa(o["Phòng"]),))
+        if x not in [y[:4] for y in c["b"]]: c["b"].append(x + (toa(o["Phòng"]), o["Mã_HP"]))
 CON = defaultdict(list)
 for c in L.values():
     if c["kem"] and c["kem"] != c["ma"]: CON[c["kem"]].append(c)
@@ -44,9 +44,9 @@ PHU = ["thay", "cho", "chung"]
 trung = lambda A, B: any(x[0] == y[0] and x[1] < y[2] and y[1] < x[2] and x[3] & y[3] for x in A for y in B)
 def chi_so(buoi, tc, phu):                                                       # phu: chi phí gắn với từng phương án, theo thứ tự các tiêu chí thay, cho, chung
     ng = defaultdict(list)
-    nha = {}
-    for d, s, e, w, n in buoi:
-        for t in w: ng[(t, d)].append((s, e)); nha[(t, d, s)] = n
+    nha, mon = {}, defaultdict(set)
+    for d, s, e, w, n, h in buoi:
+        for t in w: ng[(t, d)].append((s, e)); nha[(t, d, s)] = n; mon[(t, d)].add(h)
     for l in ng.values(): l.sort()
     r = []
     for t in tc:
@@ -73,6 +73,8 @@ def chi_so(buoi, tc, phu):                                                      
                     else: chuoi.append([s, e])
                 q.append(sum(max(0, e - s - t["phut"]) for s, e in chuoi))
             r += [sum(x > 0 for x in q), sum(q)]
+        elif k == "somon":
+            q = [max(0, t["it"] - len(x), len(x) - (t["nhieu"] or 99)) for x in mon.values()]; r += [sum(x > 0 for x in q), sum(q)]
         elif k in PHU: r.append(phu[PHU.index(k)])
     return r
 def phuong_an(cd):
