@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Xếp TKB: lấy file của trường",
+  "version": "1.0",
+  "description": "Tải file thời khóa biểu của trường bằng tài khoản HUST đang đăng nhập trên Chrome, rồi đưa vào trang Xếp TKB.",
+  "minimum_chrome_version": "102",
+  "icons": { "128": "icon-128.png" },
+  "host_permissions": ["https://husteduvn-my.sharepoint.com/*"],
+  "background": { "service_worker": "nen.js" },
+  "content_scripts": [
+    { "matches": ["https://flan2108.github.io/xep-tkb/*"], "js": ["cau-noi.js"], "run_at": "document_start" }
+  ]
+}

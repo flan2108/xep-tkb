@@ -400,14 +400,16 @@ function traLoi({ lop, cd, tuy, gon }) {
 
 // ---------------------------------------------------------------- lớp dự phòng: nếu lớp `ma` hết chỗ thì trang sẽ chuyển sang lớp nào
 // Làm đúng như khi bấm "Hết chỗ" trên trang (đánh dấu hết, tính lại, giữ TKB đang xem nếu vẫn thuộc nhóm tốt nhất), lặp `sau` lần.
+const boThayCo = (cd, hp) => cd.mon.some(m => m.ma === hp && m.thay.length && !m.uu) ? { ...cd, mon: cd.mon.map(m => m.ma === hp ? { ...m, thay: [] } : m) } : null;
 function duPhong({ lop, cd, khoa, sau = 3 }, { comp, ma }) {
   const r = [], het = cd.hetCho.slice(), maCua = u => u.lop[0].at(-1); let giu = khoa, cu = null;
   { const x = traLoi({ lop, cd }); if (!x.ok) return r; const ds = x.tkb.map(t => t.i.map(i => x.pa[i])); cu = ds.find(t => khoaTKB(t) === khoa) || ds[0]; }
   for (let i = 0; i < sau && ma; i++) {
-    het.push(ma); const x = traLoi({ lop, cd: { ...cd, hetCho: het, ghim: cd.ghim.filter(m => !het.includes(m)) } }); if (!x.ok) { r.push(null); break; }       // null: không còn cách xếp nào
+    het.push(ma); const tinh = c => traLoi({ lop, cd: { ...c, hetCho: het, ghim: c.ghim.filter(m => !het.includes(m)) } }); let x = tinh(cd), boThay = false;
+    if (!x.ok) { const c = boThayCo(cd, hpCua(comp)); if (c) { x = tinh(c); boThay = x.ok; if (x.ok) cd = c; } } if (!x.ok) { r.push(null); break; }       // hết lớp của thầy cô bắt buộc thì cho người khác dạy; null: không còn cách xếp nào
     const ds = x.tkb.map(t => t.i.map(j => x.pa[j])), moi = ds.find(t => khoaTKB(t) === giu) || ds[0], C = new Map(cu.map(u => [u.comp, maCua(u)])), M = new Set(moi.map(u => u.comp));
     const thay = moi.find(u => u.comp === comp) || moi.find(u => !C.has(u.comp)), doi = moi.filter(u => u !== thay && C.get(u.comp) !== maCua(u)).map(u => ({ comp: u.comp, ma: maCua(u) }));      // môn tự chọn có thể đổi hẳn sang môn khác
-    r.push({ ma: thay ? maCua(thay) : "", comp: thay?.comp || "", doi, bo: cu.filter(u => !M.has(u.comp) && u.comp !== comp).map(u => u.comp) }); if (!thay) break;
+    r.push({ boThay, ma: thay ? maCua(thay) : "", comp: thay?.comp || "", doi, bo: cu.filter(u => !M.has(u.comp) && u.comp !== comp).map(u => u.comp) }); if (!thay) break;
     comp = thay.comp; ma = maCua(thay); giu = khoaTKB(moi); cu = moi;
   }
   return r;
