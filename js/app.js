@@ -381,7 +381,7 @@ function moDoi(u) {
 
 // ---------------------------------------------------------------- nạp file
 // Link TKB: cất trên máy này, không đưa vào link chia sẻ hay file lưu
-const CACH_HOI = { frc: 6e5, truong: 3e5 }, nguon = { frc: { link: "", luc: 0, dau: "", loi: "", ma: "", ky: "" }, truong: { link: "", luc: 0, dau: "", loi: "", ma: "", ky: "" } }; { const x = kho.lay("nguon"); for (const l in nguon) { const n = x?.[l]; if (!n) continue; for (const k of ["link", "dau", "ky"]) if (typeof n[k] === "string") nguon[l][k] = n[k].slice(0, 2000); if (Number.isFinite(n.luc)) nguon[l].luc = n.luc; } }
+const CACH_HOI = { frc: 6e5, truong: 6e4 }, nguon = { frc: { link: "", luc: 0, dau: "", loi: "", ma: "", ky: "" }, truong: { link: "", luc: 0, dau: "", loi: "", ma: "", ky: "" } }; { const x = kho.lay("nguon"); for (const l in nguon) { const n = x?.[l]; if (!n) continue; for (const k of ["link", "dau", "ky"]) if (typeof n[k] === "string") nguon[l][k] = n[k].slice(0, 2000); if (Number.isFinite(n.luc)) nguon[l].luc = n.luc; } }
 const luuNguon = () => kho.ghi("nguon", nguon), LA_LINK = { frc: x => !!NGUON.diaChiSheet(x), truong: NGUON.laLinkTruong }; let dangLay = null, soMoiCho = false, banTienIch, nhapSai = { frc: "", truong: "" };
 function veDuLieu() {
   $("dsKho").innerHTML = dsKy().flatMap(k => ["truong", "frc"].map(l => [k, l, tep.nho.get(k + ":" + l)])).filter(x => x[2]).map(([k, l, f]) => `<li><span>Kỳ ${esc(k)}, ${l === "frc" ? "FRC" : "trường"}<small>số lúc ${khi(f.luc)}, ${so(f.lop.length)} lớp</small></span><button data-xoa="${esc(k)}:${l}">Xóa</button></li>`).join("") || "<li><span>Chưa có gì.</span></li>";
@@ -398,11 +398,13 @@ async function catKy(K, tenFile) {
   } return ra;
 }
 function nhipCua(k) { let n = tep.nho.get("nhip-" + k); if (!n || typeof n !== "object") { n = {}; for (const l of ["truong", "frc"]) { const f = tep.nho.get(k + ":" + l); if (f) ghiNhip(n, f.lop); } tep.ghi("nhip-" + k, n); } return n; }
-// Hỏi các link xem có số mới không. ep: bấm nút nên hỏi ngay, không đợi tới lượt.
-function capNhat(ep) {
-  return dangLay ??= (async () => {
+// Tới lượt hỏi link l chưa. Đồng hồ máy bị vặn lùi thì coi như tới lượt.
+const denLuot = l => { const d = Date.now() - nguon[l].luc; return !!nguon[l].link && (d < 0 || d >= CACH_HOI[l]); };
+// Hỏi các link xem có số mới không, mỗi lúc chỉ một lần hỏi. ep: bấm nút nên hỏi ngay, không đợi tới lượt.
+async function capNhat(ep) {
+  while (dangLay) await dangLay; return dangLay = (async () => {
     const moi = []; let coHoi = false; for (const l of ["frc", "truong"]) {
-      const n = nguon[l]; if (!n.link || (!ep && Date.now() - n.luc < CACH_HOI[l])) continue; coHoi = true; if ($("dNap").open) veDuLieu(); const dau = n.ky && tep.nho.has(n.ky + ":" + l) ? n.dau : "";
+      const n = nguon[l]; if (ep ? !n.link : !denLuot(l)) continue; coHoi = true; if ($("dNap").open) veDuLieu(); const dau = n.ky && tep.nho.has(n.ky + ":" + l) ? n.dau : "";
       try { let K = null, d = dau; if (l === "frc") { const { chu, dau: m } = await NGUON.taiSheet(n.link); if (m !== dau) { K = await thoDoc.goi("csv", { chu }); d = m; } } else { const t = await NGUON.taiTruong(n.link, dau); if (t) { K = await thoDoc.goi("doc", { buf: t.buf }, null, [t.buf]); d = t.dau; } } if (K) { const r = await catKy(K, n.link); moi.push(...r); n.ky = r[0]?.x.ky || n.ky; } n.dau = d; n.loi = n.ma = ""; } catch (e) { n.loi = e.message; n.ma = e.ma || ""; if (e.ma === "im") banTienIch = null; } n.luc = Date.now();
     }
     if (coHoi) luuNguon(); return moi;
@@ -417,11 +419,11 @@ async function dungSoMoi(moi, tuBam) {
 }
 async function apDungSoMoi() { soMoiCho = false; const cu = LOP; napDL(); if (!cd.mon.length) { ve(); return tin("Đã lấy số mới."); } await tinh(`Có số mới: ${soLop(cu, dungLop(DL.lop, cd.mon.map(m => m.ma)))}.`); }
 for (const [l, f, o] of [["frc", "fFRC", "lFRC"], ["truong", "fTruong", "lTruong"]]) $(f).onsubmit = async e => {
-  e.preventDefault(); const v = $(o).value.trim(), n = nguon[l]; nhapSai[l] = !v || LA_LINK[l](v) ? "" : l === "frc" ? "Link này không phải Google Sheets. Mở TKB của FRC rồi chép nguyên địa chỉ trên trình duyệt." : "Link này không phải file Excel trên SharePoint của HUST. Mở file rồi chép nguyên địa chỉ trên trình duyệt."; if (nhapSai[l]) return veDuLieu(); if (dangLay) return;
+  e.preventDefault(); const v = $(o).value.trim(), n = nguon[l]; nhapSai[l] = !v || LA_LINK[l](v) ? "" : l === "frc" ? "Link này không phải Google Sheets. Mở TKB của FRC rồi chép nguyên địa chỉ trên trình duyệt." : "Link này không phải file Excel trên SharePoint của HUST. Mở file rồi chép nguyên địa chỉ trên trình duyệt."; if (nhapSai[l]) return veDuLieu(); while (dangLay) await dangLay;
   if (v !== n.link) Object.assign(n, { link: v, luc: 0, dau: "", loi: "", ma: "", ky: "" }); luuNguon(); if (!v) { veDuLieu(); return tin("Đã bỏ link."); } if (l === "truong") banTienIch = await NGUON.coTienIch(); veDuLieu(); const moi = await capNhat(true); if (moi.some(m => !m.boQua)) $("dNap").close(); await dungSoMoi(moi, true);
 };
 $("bCapNhat").onclick = async () => { const moi = await capNhat(true); if (moi.some(m => !m.boQua)) { $("dNap").close(); await dungSoMoi(moi, true); } else if (!nguon.frc.loi && !nguon.truong.loi) tin("Chưa có số nào mới hơn."); };
-const hoiDinhKy = async () => { if (document.visibilityState === "visible" && (nguon.frc.link || nguon.truong.link) && !$("dNap").open) await dungSoMoi(await capNhat(false), false); };
+const hoiDinhKy = async () => { if (document.visibilityState === "visible" && !dangLay && !$("dNap").open && (denLuot("frc") || denLuot("truong"))) await dungSoMoi(await capNhat(false), false); };
 function soLop(cu, moi) {
   const r = { doi: 0, het: [], mo: [], gio: [], gv: [], bo: [] }, dung = c => c && !c.huy && c.loai !== "LT" && choMinh(c, cd), g = c => c.buoi.map(b => `${b.d}.${b.s}.${b.e}.${b.tuan}.${b.phong}`).sort().join();
   for (const c of Object.values(moi)) { const x = cu[c.ma]; if (!dung(c) || !dung(x)) continue; if (x.dk !== c.dk || x.max !== c.max) r.doi++; if (x.con > 0 && c.con <= 0) r.het.push(c.ma); if (x.con <= 0 && c.con > 0) r.mo.push(c.ma); if (g(x) !== g(c)) r.gio.push(c.ma); if (x.gv && x.gv !== c.gv) r.gv.push(c.ma); } for (const c of Object.values(cu)) if (dung(c) && !dung(moi[c.ma])) r.bo.push(c.ma);
@@ -514,7 +516,7 @@ const veDem = () => { const t = kho.lay("mo:" + ky), c = Number.isFinite(t) ? ch
 // ---------------------------------------------------------------- mở trang
 (async () => {
   await tep.tatCa(); linkCho = await docLink(); addEventListener("hashchange", async () => { linkCho = await docLink(); if (linkCho) hoiLink(); }); const l = dsKy(), k = kho.lay("ky"); datTab("tc"); moCot(kho.lay("cot") !== 0);
-  if (l.length) { await moKy(l.includes(k) ? k : l[0]); if (cd.mon.length) datTab("dk"); } else ve(); if (linkCho) hoiLink(); veDem(); setInterval(() => { if (DL) veNguon(); veDem(); hoiDinhKy(); }, 30000); document.addEventListener("visibilitychange", hoiDinhKy); hoiDinhKy(); document.fonts?.ready.then(() => { if (kq?.ok) veLich(); });
+  if (l.length) { await moKy(l.includes(k) ? k : l[0]); if (cd.mon.length) datTab("dk"); } else ve(); if (linkCho) hoiLink(); veDem(); setInterval(() => { if (DL) veNguon(); veDem(); }, 30000); setInterval(hoiDinhKy, 5000); document.addEventListener("visibilitychange", hoiDinhKy); hoiDinhKy(); document.fonts?.ready.then(() => { if (kq?.ok) veLich(); });
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
 window.TRANG = { get cd() { return cd; }, get kq() { return kq; }, get xem() { return xem; }, get ds() { return dsTKB; }, get LOP() { return LOP; }, get ky() { return ky; }, get DL() { return DL; }, get nhip() { return NHIP; }, get duPhong() { return DP; }, get nguon() { return nguon; }, napFile, taoLink, capNhat, dungSoMoi };

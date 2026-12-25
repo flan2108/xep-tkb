@@ -5,6 +5,7 @@ Trang tĩnh xếp thời khóa biểu Đại học Bách khoa Hà Nội, chạy 
 ## Chủ trang đã chốt
 - Dùng cho mọi kỳ, cho chủ trang và bạn bè có link. Mỗi người tự chọn môn, lựa chọn nằm trên máy người đó.
 - Dữ liệu lớp vào trang bằng link TKB người dùng tự dán (12/2026), hoặc thả file bằng tay. Link chỉ nằm trên máy người dùng: không ghi sẵn vào mã, không đưa vào link chia sẻ hay file lưu.
+- Hỏi link của trường mỗi phút một lần, link FRC mười phút một lần, chỉ khi trang đang hiện trên màn hình (`CACH_HOI` trong `js/app.js`).
 - File của trường lấy qua tiện ích Chrome trong `tien-ich/`, bằng tài khoản HUST đang đăng nhập trên Chrome của người dùng.
 - Giao diện "Kiểu B": nền tối, nhấn màu cam, lịch tuần và danh sách đăng ký nằm cạnh nhau trên một màn hình. Dùng trên máy tính là chính.
 - Không có bộ môn mẫu trong repo. Bộ môn lưu trên máy từng người.

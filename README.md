@@ -25,8 +25,9 @@ Không phải sửa gì trong mã nguồn khi sang kỳ mới, miễn là file v
 
 ## Link TKB tự cập nhật
 
-- **FRC (Google Sheets):** trang tự đọc, mười phút xem lại một lần khi trang đang mở.
-- **Trường (SharePoint):** phải đăng nhập tài khoản HUST mới xem được, nên cần cài tiện ích Chrome nhỏ trong `tien-ich/`. Trang có nút tải và chỉ cách cài. Tiện ích chỉ đọc đúng file trong link, năm phút xem lại một lần, và không có quyền gì trên trang đăng ký học phần.
+- **FRC (Google Sheets):** trang tự đọc, mười phút xem lại một lần.
+- **Trường (SharePoint):** phải đăng nhập tài khoản HUST mới xem được, nên cần cài tiện ích Chrome nhỏ trong `tien-ich/`. Trang có nút tải và chỉ cách cài. Tiện ích chỉ đọc đúng file trong link, và không có quyền gì trên trang đăng ký học phần. Trang hỏi mỗi phút một lần xem file có đổi không, có đổi mới tải về.
+- Trang chỉ hỏi khi đang hiện trên màn hình. Muốn hỏi ngay thì bấm **Cập nhật ngay**.
 - Không có link vẫn dùng được như cũ bằng cách thả file.
 
 ## Dữ liệu nằm ở đâu

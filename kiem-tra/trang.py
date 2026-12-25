@@ -110,10 +110,10 @@ async def nhanh(t):
 async def link(t):
     tra = {"sheet": open(F("frc.csv"), encoding="utf-8").read(), "hoi": []}
     async def google(r):
-        tra["hoi"].append(r.request.url)
+        tra["hoi"].append(r.request.url); await asyncio.sleep(tra.get("cham", 0))
         await (r.fulfill(status=200, content_type="text/csv; charset=utf-8", body=tra["sheet"], headers={"access-control-allow-origin": "*"}) if tra["sheet"] else r.abort())
     # đóng giả tiện ích Chrome: trả lời đúng kiểu tien-ich/cau-noi.js, chỉ khi window.__tienIch được bật
-    gia = "window.__truong = null; addEventListener('message', e => { const m = e.data; if (m?.xepTKB !== 'hoi' || !window.__truong) return; const kq = { chao: { ban: '1.0' }, xem: { dau: window.__truong.dau }, tai: window.__truong }[m.viec]; postMessage(window.__truong.loi && m.viec !== 'chao' ? { xepTKB: 'dap', id: m.id, loi: 'Chrome chưa đăng nhập tài khoản HUST', ma: 'dang-nhap' } : { xepTKB: 'dap', id: m.id, kq }, location.origin); });"
+    gia = "window.__truong = null; addEventListener('message', e => { const m = e.data; if (m?.xepTKB !== 'hoi' || !window.__truong) return; (window.__hoi ??= []).push(m.viec); const kq = { chao: { ban: '1.0' }, xem: { dau: window.__truong.dau }, tai: window.__truong }[m.viec]; postMessage(window.__truong.loi && m.viec !== 'chao' ? { xepTKB: 'dap', id: m.id, loi: 'Chrome chưa đăng nhập tài khoản HUST', ma: 'dang-nhap' } : { xepTKB: 'dap', id: m.id, kq }, location.origin); });"
     g = await t.mo(dau=gia, chan=("https://docs.google.com/**", google)); ok, bam, J = t.ok, t.bam, t.J
     await bam("#batdau [data-nap]"); await g.fill("#lFRC", "https://example.com/abc"); await bam("#fFRC button", cho=900); ok("link lạ thì nói rõ", "không phải Google Sheets" in await t.chu("#ttFRC")); await g.fill("#lFRC", LINK_FRC); await g.click("#fFRC button"); await g.wait_for_function("TRANG.DL"); await g.wait_for_timeout(400)
     ok("dán link FRC là có dữ liệu", await J("TRANG.ky") == "20262" and "gid=12" in tra["hoi"][0]); csv_lop = await J("JSON.stringify(TRANG.DL.lop)")
@@ -130,6 +130,18 @@ async def link(t):
     await g.reload(); await g.wait_for_function("window.TRANG?.kq?.ok"); ok("tải lại trang vẫn nhớ link", await J("TRANG.nguon.frc.link") == LINK_FRC)
     # link chuyển sang kỳ mới
     tra["sheet"] = tra["sheet"].replace('"20262"', '"20271"'); await J(den_luot); await g.wait_for_function("document.querySelectorAll('#sKy option').length === 2"); ok("link có kỳ mới: thêm kỳ, không tự nhảy khỏi kỳ đang dùng", await J("TRANG.ky") == "20262")
+    # bấm Lưu link đúng lúc trang đang tự hỏi: phải đợi rồi nhận, không được lờ đi
+    await J("b => { window.__truong = { dau: 'a', b64: b }; }", b64("truong-moi.xlsx")); tra["cham"] = 1.2; await J(den_luot); await J("document.querySelector('#nguon').click()"); await g.fill("#lTruong", LINK_TRUONG + "2"); await g.click("#fTruong button"); await g.wait_for_timeout(300); dang = await J("TRANG.nguon.truong.link"); await g.wait_for_function("TRANG.nguon.truong.link.endsWith('e=12') && TRANG.nguon.truong.luc > 0"); ok("lưu link lúc trang đang tự hỏi thì đợi rồi nhận", dang == LINK_TRUONG); tra["cham"] = 0
+    # nhịp hỏi, cho đồng hồ của trang chạy nhanh: trường mỗi phút, FRC mười phút, trang bị che thì thôi
+    n = Trang("nhịp"); h = await n.mo(dau=gia, chan=("https://docs.google.com/**", google)); await n.J("l => localStorage.setItem('xep-tkb:nguon', JSON.stringify({ frc: { link: l[0] }, truong: { link: l[1] } }))", [LINK_FRC, LINK_TRUONG])
+    await h.add_init_script("window.__truong = " + json.dumps({"dau": "a", "b64": b64("truong-moi.xlsx")})); await h.clock.install(); await h.reload(); await h.wait_for_function("window.TRANG?.nguon.truong.luc && TRANG.nguon.truong.dau === 'a'", timeout=40000)
+    async def troi(phut):
+        a, b = len(tra["hoi"]), await n.J("__hoi.filter(x => x === 'xem').length")
+        for _ in range(phut * 12): await h.clock.run_for(5000)
+        await h.wait_for_timeout(200); return await n.J("__hoi.filter(x => x === 'xem').length") - b, len(tra["hoi"]) - a
+    r = await troi(11); ok("mười một phút: hỏi trường 10 lần, FRC 1 lần", r in [(10, 1), (11, 1)], r); ok("file trường không đổi thì không tải lại", await n.J("__hoi.filter(x => x === 'tai').length") == 1)
+    await n.J("Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })"); r = await troi(3); ok("trang bị che thì không hỏi", r == (0, 0), r)
+    a = await n.J("__hoi.length"); await n.J("delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange'))"); await h.wait_for_timeout(500); ok("mở lại trang thì hỏi ngay", await n.J("__hoi.length") > a); await h.context.close()
 
 
 async def tuy_chon(t):
