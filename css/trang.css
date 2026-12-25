@@ -88,7 +88,7 @@ summary .ma{font-size:20px;letter-spacing:.02em;border-color:transparent}@media(
 .truc,.cot{position:relative;height:calc(var(--cao)*1px)}
 .truc span{position:absolute;right:8px;font-size:12px;color:var(--mo);line-height:1;transform:translateY(-50%)}.truc span:first-child{transform:none}
 .cot{border-left:1px solid var(--ke)}
-.o{position:absolute;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;border:0;border-radius:9px;padding:6px 10px;min-height:0;overflow:hidden;font-size:13px;line-height:17px;background:hsl(var(--h) 34% 32%);color:hsl(var(--h) 60% 94%)}
+.o{position:absolute;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;border:0;border-radius:9px;padding:6px 7px;min-height:0;overflow:hidden;font-size:13px;line-height:17px;background:hsl(var(--h) 34% 32%);color:hsl(var(--h) 60% 94%)}
 .o:hover{background:hsl(var(--h) 36% 38%)}
 .o b,.o span{flex:none}.o b{font-weight:600;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.o span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .o.xong2{background:hsl(var(--h) 18% 24%);color:hsl(var(--h) 20% 76%)}.o.doi2{outline:2px solid var(--nhan);outline-offset:1px}
@@ -117,7 +117,7 @@ summary .ma{font-size:20px;letter-spacing:.02em;border-color:transparent}@media(
 .dau2{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.dau2 button{min-height:32px;padding:3px 10px;font-size:14px}.dau2:empty{display:none}
 .thu{display:flex;gap:4px;flex-wrap:wrap}.thu label{position:relative;flex:1}.thu input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}.thu span{display:grid;place-items:center;min-width:36px;min-height:36px;border:1px solid var(--vien);border-radius:9px}.thu input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}.thu input:focus-visible+span{outline:2px solid var(--nhan);outline-offset:2px}
 .tugio{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;gap:8px;align-items:center;margin:8px 0}
-#bangNghi{width:100%;border-spacing:3px;table-layout:fixed;margin:6px -3px 0}#bangNghi td,#bangNghi th{padding:0}#bangNghi tr>:first-child{width:50px}#bangNghi button{width:100%;min-height:34px;padding:0;border-radius:8px;font-size:13px}#bangNghi th button{border-color:transparent;font-weight:600;color:var(--mo);min-height:28px}#bangNghi th button:hover{color:var(--ink);border-color:var(--vien)}#bangNghi tr>th:first-child button{text-align:left}#bangNghi button[aria-pressed=true]{background:var(--nhannhat);color:#ffc7b3;border-color:var(--nhan)}
+#bangNghi{width:100%;border-spacing:3px;table-layout:fixed;margin:6px -3px 0}#bangNghi td,#bangNghi th{padding:0}#bangNghi tr>:first-child{width:50px}#bangNghi button{display:block;width:100%;min-height:34px;padding:0;border-radius:8px;font-size:13px}#bangNghi th button{border-color:transparent;font-weight:600;color:var(--mo);min-height:28px}#bangNghi th button:hover{color:var(--ink);border-color:var(--vien)}#bangNghi tr>th:first-child button{text-align:left}#bangNghi button[aria-pressed=true]{background:var(--nhannhat);color:#ffc7b3;border-color:var(--nhan)}
 #dsBanBe li{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--ke)}#dsBanBe li:first-child{border-top:0}#dsBanBe b{font-weight:600;display:block}
 #fMa{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px}
 .chu{font-size:14px}.chu p{margin-top:8px;color:var(--mo)}.chu p b{color:var(--ink);font-weight:600}
@@ -181,5 +181,5 @@ kbd{font:inherit;font-size:13px;font-weight:400;margin-left:10px;opacity:.85}
 @media print{
  :root{color-scheme:light;--bg:#fff;--ink:#111;--mo:#444;--ke:#ccc;--nen:#fff;--nhan:#a33;--vien:#999}
  header button,nav.tab,#tuychinh,.chip,.moi,.nut,.doi,#tin,.chanlich,.day,#nhanh,#bChep{display:none!important}main,.mocot main{display:block;height:auto}#lich,#dangky{display:block!important;padding:0;overflow:visible}
- .o{background:hsl(var(--h) 80% 90%);color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}#dangky{break-before:page}
+ .o,.o.xong2,.o.doi2{background:hsl(var(--h) 80% 90%);color:#111;opacity:1;outline:0;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}#dangky{break-before:page}
 }

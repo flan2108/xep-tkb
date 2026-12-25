@@ -47,7 +47,7 @@ const NGUON = (() => {
         dong();
         e.data.loi ? sai(Object.assign(new Error(e.data.loi), { ma: e.data.ma })) : xong(e.data.kq);
       };
-      const hen = setTimeout(() => { dong(); sai(Object.assign(new Error("tiện ích không trả lời"), { ma: "im" })); }, cho);
+      const hen = setTimeout(() => { dong(); sai(Object.assign(new Error("tiện ích không trả lời, tải lại trang rồi thử lại"), { ma: "cham" })); }, cho);
       const dong = () => { clearTimeout(hen); removeEventListener("message", nghe); };
       addEventListener("message", nghe);
       window.postMessage({ xepTKB: "hoi", id, viec, link }, location.origin);
@@ -55,10 +55,11 @@ const NGUON = (() => {
   }
 
   // Version of the installed extension, or null
-  const coTienIch = () => hoiTienIch("chao", "", 600).then(k => k.ban, () => null);
+  const coTienIch = () => hoiTienIch("chao", "", 2000).then(k => k.ban, () => null);
 
   // cu: fingerprint of the copy we already have. Returns null when the school has not saved a new one.
   async function taiTruong(link, cu) {
+    if (!await coTienIch()) throw Object.assign(new Error("chưa cài tiện ích Chrome"), { ma: "im" });
     const { dau } = await hoiTienIch("xem", link, 20000);
     if (dau && dau === cu) return null;
     const { b64, dau: moi } = await hoiTienIch("tai", link, 90000);
