@@ -1,6 +1,6 @@
 """Thử tiện ích Chrome (tien-ich/) trên trang thật của mình và một máy chủ SharePoint giả, cả hai chạy trên máy này: python3 tien-ich.py
 Tên miền được trỏ về máy này nên không có gì đi ra mạng."""
-import asyncio, http.server, os, ssl, subprocess, sys, tempfile, threading
+import asyncio, http.server, os, ssl, subprocess, sys, tempfile, threading, zipfile
 from playwright.async_api import async_playwright
 
 GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); RA = os.path.join(GOC, "kiem-tra", "file"); TRANG = "https://flan2108.github.io/xep-tkb/"; CONG = 8444
@@ -36,7 +36,8 @@ async def main():
     tam = tempfile.mkdtemp(); khoa, giay = os.path.join(tam, "k.pem"), os.path.join(tam, "c.pem")
     subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=thu", "-keyout", khoa, "-out", giay], check=True, capture_output=True)
     may = http.server.ThreadingHTTPServer(("127.0.0.1", CONG), May); c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.load_cert_chain(giay, khoa); may.socket = c.wrap_socket(may.socket, server_side=True); threading.Thread(target=may.serve_forever, daemon=True).start()
-    ti = os.path.join(GOC, "tien-ich")
+    ti = os.path.join(tam, "xep-tkb-tien-ich"); z = zipfile.ZipFile(os.path.join(GOC, "tien-ich", "xep-tkb-tien-ich.zip")); z.extractall(ti)            # cài từ đúng file người dùng tải về
+    ok("file zip giải nén ra là có manifest.json ngay, nội dung khớp mã nguồn", "manifest.json" in z.namelist() and all("/" not in f and z.read(f) == open(os.path.join(GOC, "tien-ich", f), "rb").read() for f in z.namelist()), z.namelist())
     async with async_playwright() as p:
         b = await p.chromium.launch_persistent_context(os.path.join(tam, "ho-so"), executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"), headless=False, ignore_https_errors=True, viewport={"width": 1440, "height": 900}, args=[
             "--headless=new", "--no-sandbox", "--no-proxy-server", "--ignore-certificate-errors", f"--disable-extensions-except={ti}", f"--load-extension={ti}",
