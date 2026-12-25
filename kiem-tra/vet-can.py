@@ -1,6 +1,6 @@
 """Kiểm tra độc lập với js/giai.js: tự đọc file .xlsx, tự lọc, tự ghép lớp, duyệt MỌI tổ hợp rồi so với kết quả của trang.
 Chạy sau tinh.mjs: python3 vet-can.py <file.xlsx>"""
-import itertools, json, os, re, sys, warnings
+import itertools, json, multiprocessing, os, re, sys, warnings
 from collections import defaultdict
 import openpyxl
 
@@ -16,7 +16,7 @@ def doc(p):                                                                  # m
                 if "Mã_lớp" in t and "Mã_HP" in t: cot = t
             elif any(v): r.append(dict(zip(cot, v + [""] * (len(cot) - len(v)))))
         if cot: return r
-D = doc(TEP); BO = json.load(open(os.path.join(RA, "bo-nho.json"), encoding="utf-8"))
+D = doc(TEP); BO = json.load(open(os.path.join(RA, f"bo-nho-{os.path.basename(TEP)}.json"), encoding="utf-8"))
 for o in D: o.setdefault("Khóa", ""); o.setdefault("Giảng_viên", "")
 ph = lambda t: int(t[:2]) * 60 + int(t[2:])
 def tuan(t):
@@ -39,8 +39,9 @@ for m, l in CON.items():
     if m in L: L[m]["con"] = sum(max(0, c["con"]) for c in l if c["tt"] != "Hủy lớp")
 MON = defaultdict(list)
 for c in L.values(): MON[c["hp"]].append(c)
+PHU = ["thay", "cho", "chung"]
 trung = lambda A, B: any(x[0] == y[0] and x[1] < y[2] and y[1] < x[2] and x[3] & y[3] for x in A for y in B)
-def chi_so(buoi, tc, lech):
+def chi_so(buoi, tc, phu):                                                       # phu: chi phí gắn với từng phương án, theo thứ tự các tiêu chí thay, cho, chung
     ng = defaultdict(list)
     for d, s, e, w in buoi:
         for t in w: ng[(t, d)].append((s, e))
@@ -59,12 +60,21 @@ def chi_so(buoi, tc, lech):
             q = [l for (_, d), l in ng.items() if d in t["thu"]]; r += [len(q), sum(e - s for l in q for s, e in l), sum(max(0, t["moc"] - max(e for s, e in l)) for l in q)]
         elif k == "trong": r.append(sum(b[0] - a[1] for l in ng.values() for a, b in zip(l, l[1:]) if (a[0] < 720) == (b[0] < 720)))
         elif k == "qua": r.append(sum(sum(e - s for s, e in l) > t["phut"] for l in ng.values()))
-        elif k == "thay": r.append(lech)
+        elif k == "buoi": r.append(sum(len({s < 720 for s, e in l}) for l in ng.values()))
+        elif k in PHU: r.append(phu[PHU.index(k)])
     return r
 def phuong_an(cd):
     het, dk = set(cd["hetCho"]), set(cd["daDK"]); cominh = lambda c: c["tt"] != "Hủy lớp" and (not cd["ql"] or c["ql"] in cd["ql"]) and not (cd["boKhoa"] and c["khoa"] and all(k in cd["boKhoa"] for k in c["khoa"])) and not (cd["boChuaMo"] and c["tt"] == "Kết thúc ĐK") and not any(g.lower() in c["ghi"].lower() for g in cd["boGhi"])
     dung = lambda c: c["ma"] in dk or (c["ma"] not in het and c["con"] > 0 and cominh(c) and not any(x["d"] == b[0] and b[1] < x["e"] and x["s"] < b[2] for b in c["b"] for x in cd["ban"]))
-    coThay = any(t["loai"] == "thay" and t["bat"] for t in cd["tieuChi"]); r = {}; phan = {}
+    bat = {t["loai"]: t for t in cd["tieuChi"] if t["bat"]}; coThay = "thay" in bat; r = {}; phan = {}; nhomCua = {m["ma"]: m["nhom"] if m["nhom"] in [g["id"] for g in cd["nhom"]] else None for m in cd["mon"]}
+    def khongChung(b, m, p, dau, x):                                         # bạn b có học phần này mà không cùng lớp thì 1
+        hoc = {L[z]["hp"] for z in b["ma"] if z in L and L[z]["hp"] in nhomCua}
+        if m["ma"] in hoc:
+            cua = [z for z in b["ma"] if z in L and L[z]["hp"] == m["ma"]]; la = [z for z in cua if not (L[z]["loai"] == "LT" and z in CON)]
+            phanBan = lambda z: "chinh" if L[z]["loai"] in ("LT", "LT+BT") or (L[z]["kem"] and L[z]["kem"] != z) else L[z]["loai"]
+            c = [z for z in la if phanBan(z) == p] or (p == "chinh" and [z for z in cua if z not in la]) or []
+            return 1 if c and not any(l["ma"] in c for l in x) else 0
+        g = nhomCua[m["ma"]]; return 1 if g and p == dau and any(nhomCua[h] == g for h in hoc) else 0
     for m in cd["mon"]:
         ds = MON[m["ma"]]; P = defaultdict(list); co = set()
         for c in ds:
@@ -96,8 +106,9 @@ def phuong_an(cd):
             if m["thay"] and p == dau and not m["uu"] and not khoa: l = [x for x in l if dt(x)]
             if not l: continue
             gop = defaultdict(list)
-            for x in l: gop[(len(x), x[0]["loai"], x[-1]["loai"], chu(x), 1 if m["thay"] and p == dau and m["uu"] and coThay and not dt(x) else 0)].append(x)
-            r[k] = [(sum((c["b"] for c in v[0]), []), key[4], "/".join(sorted("+".join(c["ma"] for c in x) for x in v)), bool(khoa)) for key, v in gop.items()]
+            for x in l: gop[(len(x), x[0]["loai"], x[-1]["loai"], chu(x), 1 if m["thay"] and p == dau and m["uu"] and coThay and not dt(x) else 0, tuple(khongChung(b, m, p, dau, x) for b in cd["banBe"]) if "chung" in bat else ())].append(x)
+            it = lambda v: not any(x[-1]["ma"] in dk for x in v) and sum(x[-1]["con"] for x in v) < bat["cho"]["nguong"] if "cho" in bat else 0
+            r[k] = [(sum((c["b"] for c in v[0]), []), (key[4], int(it(v)), sum(key[5])), "/".join(sorted("+".join(c["ma"] for c in x) for x in v)), bool(khoa)) for key, v in gop.items()]
     return r, phan
 T = {}
 for o in D:
@@ -108,8 +119,8 @@ for o in D:
                 x, y = map(int, p.split("-")); p = f"{y-1}-{y}" if x > y else p
             q.append(p)
         T.setdefault((o["Mã_lớp"], (int(o["Thứ"]), ph(a), ph(b), tuan(o["Tuần"]))), ",".join(q))
-sai = 0; boqua = 0; tongTH = 0
-for i, x in enumerate(BO):
+def mot(i):                                                                  # so một cài đặt: (số chỗ lệch, bỏ qua, số tổ hợp đã duyệt)
+    x = BO[i]
     cd, kq = x["cd"], x["kq"]; pa, phan = phuong_an(cd); khoaMon = {k.split(" ")[0] for k, l in pa.items() if l[0][3]}
     can = lambda m: [m["ma"] if p == "chinh" else f'{m["ma"]} {p}' for p in (phan[m["ma"]] or {"chinh"}) if p not in m["bo"] or (pa.get(m["ma"] if p == "chinh" else f'{m["ma"]} {p}') or [(0, 0, 0, False)])[0][3]]
     batbuoc = [m for m in cd["mon"] if not m["nhom"]]; nhom = []
@@ -126,25 +137,29 @@ for i, x in enumerate(BO):
         if any(not any(u[0] for u in pa[k]) for c in cach for m in c for k in can(m)) and len(ko): 
             pass
         co.sort(key=lambda k: len(pa[k])); 
+        thuTu = [PHU.index(t["loai"]) for t in cd["tieuChi"] if t["bat"] and t["loai"] in PHU]; cong = lambda a, b: tuple(x + y for x, y in zip(a, b)); nen = (0, 0, 0)
+        for k in ko: nen = cong(nen, min((u[1] for u in pa[k]), key=lambda t: [t[q] for q in thuTu]))
         def di(j, buoi, ch, lech):
-            global tongTH
-            nonlocal_ = None
             if j == len(co):
                 nut[0] += 1; v = chi_so(buoi, cd["tieuChi"], lech)
                 if kqb[0] is None or v < kqb[0]: kqb[0] = v; kqb[1] = [ch]
                 elif v == kqb[0]: kqb[1].append(ch)
                 return
             for b, l, ma, _ in pa[co[j]]:
-                if b and nut[0] < 60000 and not trung(b, buoi): di(j + 1, buoi + b, ch + [ma], lech + l)
-        nut = [so]; kqb = [best, tap]; di(0, [], [], 0); best, tap = kqb; so = nut[0]; qua |= so >= 60000
-    if qua: boqua += 1; continue
-    tongTH += so; coKhongLich = any(k for m in cd["mon"] for k in can(m) if k in pa and not any(u[0] for u in pa[k]))
+                if b and nut[0] < 60000 and not trung(b, buoi): di(j + 1, buoi + b, ch + [ma], cong(lech, l))
+        nut = [so]; kqb = [best, tap]; di(0, [], [], nen); best, tap = kqb; so = nut[0]; qua |= so >= 60000
+    if qua: return 0, 1, 0
+    coKhongLich = any(k for m in cd["mon"] for k in can(m) if k in pa and not any(u[0] for u in pa[k]))
     if (best is not None) != kq["ok"]:
-        if coKhongLich: boqua += 1; continue
-        sai += 1; print("LỆCH có/không", i, best, kq["ok"], kq["thieu"], [m["ma"] + str(m["nhom"]) for m in cd["mon"]], {k: len(v) for k, v in pa.items()}); continue
-    if best is None: continue
-    if coKhongLich and len(tap) != kq["tong"]: boqua += 1; continue
+        if coKhongLich: return 0, 1, so
+        print("LỆCH có/không", i, best, kq["ok"], kq["thieu"], [m["ma"] + str(m["nhom"]) for m in cd["mon"]], {k: len(v) for k, v in pa.items()}); return 1, 0, so
+    if best is None: return 0, 0, so
+    if coKhongLich and len(tap) != kq["tong"]: return 0, 1, so
     a = sorted(tuple(sorted(t)) for t in tap); b = kq["tkb"] and sorted(tuple(sorted(t)) for t in kq["tkb"])
-    if best != kq["cs"] or len(tap) != kq["tong"] or kq["lech"] or not kq["chac"] or (b is not None and not coKhongLich and a != b): sai += 1; print("LỆCH", i, best, kq["cs"], len(tap), kq["tong"], kq["chac"], [m["ma"] for m in cd["mon"]], cd["khung"], cd["ghim"], cd["daDK"]) if sai < 8 else None
-print(f"3. Vét cạn bằng Python: {len(BO)} cài đặt, {tongTH} tổ hợp, lệch {sai}, bỏ qua {boqua} (quá nhiều tổ hợp hoặc môn không có lịch)")
-sys.exit(1 if sai else 0)
+    if best != kq["cs"] or len(tap) != kq["tong"] or kq["lech"] or not kq["chac"] or (b is not None and not coKhongLich and a != b): print("LỆCH", i, best, kq["cs"], len(tap), kq["tong"], kq["chac"], [m["ma"] for m in cd["mon"]], cd["khung"], cd["ghim"], cd["daDK"]); return 1, 0, so
+    return 0, 0, so
+if __name__ == "__main__":
+    with multiprocessing.get_context("fork").Pool() as nhom: kq = nhom.map(mot, range(len(BO)), chunksize=1)
+    sai, boqua, tongTH = (sum(x[j] for x in kq) for j in range(3))
+    print(f"3. Vét cạn bằng Python: {len(BO)} cài đặt, {tongTH} tổ hợp, lệch {sai}, bỏ qua {boqua} (quá nhiều tổ hợp hoặc môn không có lịch)")
+    sys.exit(1 if sai else 0)
