@@ -6,7 +6,7 @@ Dán link hoặc thả file TKB của kỳ, chọn môn, thầy cô và giờ mu
 
 Trang đi theo ba bước **Chọn môn**, **Ưu tiên**, **Đăng ký** ở cột bên trái, lịch luôn nằm bên phải. Bấm vào một lớp trên lịch để xem mã, số chỗ và đổi lớp.
 
-Đến giờ đăng ký thì bấm **Bắt đầu đăng ký** ở bước 3: trang chép sẵn từng mã lớp, bạn dán vào trang của trường và tích. Lớp nào hết chỗ thì đã có lớp dự phòng tính từ trước. Trang không động gì tới trang đăng ký của trường.
+Đến giờ đăng ký thì bấm **Bắt đầu đăng ký** ở bước 3: trang chép sẵn từng mã lớp, bạn dán vào trang của trường và tích. Lớp nào hết chỗ thì đã có lớp dự phòng tính từ trước, không có lớp nào thay được thì có ô đỏ báo sẵn. Trang không động gì tới trang đăng ký của trường.
 
 | Phím ở màn hình đăng ký nhanh | Việc |
 |---|---|

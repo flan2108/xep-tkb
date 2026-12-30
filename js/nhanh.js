@@ -107,21 +107,21 @@ function dungNhanh(A) {
       <ul>${t.map(x => `<li><button data-kq="${esc(x.comp)}" aria-pressed="${hong.has(x.comp)}"><b>${esc(A.maChinh(x))}</b><span>${esc(A.tenComp(x.comp))}</span><em>${hong.has(x.comp) ? "Hết chỗ" : "Thành công"}</em></button></li>`).join("")}</ul>
       <div class="phim">${nut("xong", chuXong ? `Xong, ${chuXong}` : "Trường báo thành công hết", "Enter", "to")}${l.length ? nut("ve", "Tích thêm lớp khác", "Esc") : nut("lui", "Hoàn tác", "Z")}</div></div>`;
     if (!u) return `<div class="khung gui"><h2>Đã đăng ký đủ ${A.xem.ds.length} lớp</h2><p>Vào mục lớp đã đăng ký trên trang của trường kiểm tra lại một lần cho chắc.</p><div class="phim">${nut("dong", "Về trang chính", "Esc", "to")}${nut("lui", "Hoàn tác", "Z")}</div></div>`;
-    const ma = A.maChinh(u);
+    const ma = A.maChinh(u), bao = `<div class="bao">${vuaChep !== ma && loiChep ? '<span class="baodo">Chưa chép được mã này, bấm C để chép</span>' : ""}${A.baoLop(u)}</div>`;
     if (A.dangCho(u)) return `<div class="khung">
-      <p class="tt">${l.length ? "" : "Các lớp còn chỗ xong rồi. "}Lớp này đang chờ chỗ. ${vuaChep === ma ? "Đã chép mã." : loiChep ? "Trình duyệt chưa cho chép, bấm C." : ""}</p>
-      <div class="giua"><h2>${esc(A.tenMon(u.hp))}</h2><button class="so" data-v="chep" title="Bấm để chép">${esc(ma)}</button>
+      <p class="tt">${l.length ? "" : "Các lớp còn chỗ xong rồi. "}Lớp này đang chờ chỗ. ${vuaChep === ma ? "Đã chép mã." : ""}</p>
+      <div class="giua"><h2>${esc(A.tenMon(u.hp))}</h2><button class="so" data-v="chep" title="Bấm để chép">${esc(ma)}</button>${bao}
         <p>${esc(A.chinh(u).loai)}. ${esc(A.chiTiet(u))}</p>
         <p class="nhat">Dán mã vào ô tìm của trường để xem số chỗ. Có người hủy thì tích ngay, rồi bấm Enter ở đây.</p>
-        <p class="dp" data-dp="${esc(u.comp)}" data-gon="1">${A.chuDuPhong(u.comp, 1)}</p></div>
+        <p class="dp" data-dp="${esc(u.comp)}" data-gon="2">${A.chuDuPhong(u.comp, 2)}</p></div>
       <div class="phim">${nut("tich", "Đã tích", "Enter", "to")}${nut("het", "Thôi chờ", "X")}${nut("chep", "Chép lại", "C")}${nut("lui", "Hoàn tác", "Z")}</div></div>`;
     const cungMon = A.xem.ds.some(x => x.hp === u.hp && x !== u && x.phan === "chinh"), loai = A.chinh(u).loai;
     return `<div class="khung">
-      <p class="tt">Lớp ${t.length + 1} trong ${t.length + l.length}. ${vuaChep === ma ? "Đã chép mã, chỉ việc dán." : loiChep ? "Trình duyệt chưa cho chép, bấm C." : ""}</p>
-      <div class="giua"><h2>${esc(A.tenMon(u.hp))}</h2><button class="so" data-v="chep" title="Bấm để chép">${esc(ma)}</button>
+      <p class="tt">Lớp ${t.length + 1} trong ${t.length + l.length}. ${vuaChep === ma ? "Đã chép mã, chỉ việc dán." : ""}</p>
+      <div class="giua"><h2>${esc(A.tenMon(u.hp))}</h2><button class="so" data-v="chep" title="Bấm để chép">${esc(ma)}</button>${bao}
         <p>${esc(loai)}${u.phan !== "chinh" && cungMon ? ", tích lớp này trước lớp chính" : ""}. ${esc(A.chiTiet(u))}</p>
         <p class="nhat">Dán vào ô tìm mã lớp của trường, bấm Enter, rồi tích ô đầu dòng.</p>
-        <p class="dp" data-dp="${esc(u.comp)}" data-gon="1">${A.chuDuPhong(u.comp, 1)}</p></div>
+        <p class="dp" data-dp="${esc(u.comp)}" data-gon="2">${A.chuDuPhong(u.comp, 2)}</p></div>
       <div class="phim">${nut("tich", "Đã tích", "Enter", "to")}${nut("het", A.duocCho(u) ? "Vẫn hết chỗ" : "Hết chỗ", "X")}${nut("chep", "Chép lại", "C")}${l.length > 1 ? nut("sau", "Để sau", "S") : ""}${nut("lui", "Hoàn tác", "Z")}</div></div>`;
   }
   function danhSach() {
